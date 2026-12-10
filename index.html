@@ -3135,7 +3135,9 @@ function btStep() {
 // public site but not where outside data is blocked.
 const CSDI_KEY = '';
 const MAP = { style: 'simple', key: '' };
-try { MAP.style = localStorage.getItem('yf-map') || 'simple'; MAP.key = localStorage.getItem('yf-csdi-key') || ''; } catch (e) {}
+// the 3D model once there's a key for the site, the aerial photos until then (a visitor's own choice is kept)
+MAP.style = CSDI_KEY ? '3d' : 'aerial';
+try { MAP.style = localStorage.getItem('yf-map') || MAP.style; MAP.key = localStorage.getItem('yf-csdi-key') || ''; } catch (e) {}
 if (!/^(simple|aerial|3d)$/.test(MAP.style)) MAP.style = 'simple';
 const csdiKey = () => MAP.key || CSDI_KEY;
 // the shared bits: web-mercator tiles in the local frame, the camera's frustum and its pixels per metre at 1 m
