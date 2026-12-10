@@ -110,6 +110,12 @@ h2 { font-family: var(--f-display); font-weight: 700; font-size: 22px; line-heig
 .seg.four button { padding: 7px 4px; line-height: 1.15; text-wrap: balance; }
 .seg.four button small { display: block; font-weight: 400; font-size: 11.5px; opacity: .78; margin-top: 2px; }
 .ldesc { margin: 0; font-size: 14px; color: var(--ink-2); }
+.keyform { display: flex; gap: 6px; }
+.keyform[hidden] { display: none; }
+.keyform input { flex: 1; min-width: 0; font: 15px/1.2 var(--f-data); padding: 9px 10px; border: 1px solid var(--rule); border-radius: 3px; background: var(--panel); color: var(--ink); }
+.keyform button { font: 600 14px/1 var(--f-body); padding: 0 14px; min-height: 40px; border: 0; border-radius: 3px; background: var(--ink); color: var(--panel); cursor: pointer; }
+.linkbtn { align-self: flex-start; background: none; border: 0; padding: 2px 0; font: 13px/1.3 var(--f-body); color: var(--ink-2); text-decoration: underline; cursor: pointer; }
+.hud span.credit { background: rgba(19,35,44,.6); font-size: 11px; }
 table.cmp td { font-size: 12.5px; line-height: 1.3; }
 table.cmp td b { font-family: var(--f-data); font-weight: 500; font-size: 12.5px; color: var(--ink); white-space: nowrap; }
 table.cmp td:first-child { color: var(--ink-2); padding-right: 4px; }
@@ -412,6 +418,17 @@ svg.sscale { height: 11px; margin-top: 3px; }
       </div>
     </div>
 
+    <div class="ctl" id="mapCtl">
+      <span class="t" id="mapLbl" data-zh="地圖">Map</span>
+      <div class="seg four" id="mapSeg" role="group" aria-labelledby="mapLbl"></div>
+      <p class="ldesc" id="mapNote"></p>
+      <form class="keyform" id="keyForm" hidden>
+        <input id="keyIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="API key" aria-label="Lands Department 3D map API key" data-zh-aria="地政總署三維地圖 API Key">
+        <button type="submit" data-zh="使用">Use</button>
+      </form>
+      <button type="button" class="linkbtn" id="keyForget" hidden data-zh="刪除已儲存的 Key">Forget the saved key</button>
+    </div>
+
     <div class="ctl">
       <span class="t" data-zh="導覽">Tour</span>
       <div class="stops" id="stops"></div>
@@ -492,6 +509,7 @@ svg.sscale { height: 11px; margin-top: 3px; }
         <li data-zh="「海景角度」是指從你所站的位置經窗口看得到海的方位度數，已計及牆、隔音鰭、鄰座單位和山勢。各窗的數字大致在離玻璃1.5米處量度（視乎房間大小）。睡房和浴室門當作關上：在這些房間內只計該房的窗，在其他位置也不能穿過這些門看出去。">"Degrees of sea" counts the compass directions in which you can see sea through a window from where you stand, after walls, the fin, the neighbouring flats and the hills. Window figures are taken about 1.5 m back from the glass where the room allows. Bedroom and bathroom doors count as shut: inside one of those rooms only its own window counts, and from elsewhere you can't see through it.</li>
         <li data-zh="太陽位置按屋苑位置（約北緯22.31度、東經114.27度）及香港時間，以標準天文公式計算，誤差不足一度。直射陽光時間把單位本身的牆、隔音鰭和兩座大廈當作由地面到天台的實體，山勢則沿用景觀計算的地形；附近其他建築物、樹木（除非選了加上）、雲和煙霞不計。立體畫面的光和影子來自同一個太陽；在鳥瞰模式下，單位的天花雖然看不見，仍然會遮光。">The sun's position is worked out for the estate (about 22.31°N, 114.27°E) on Hong Kong time with the standard solar formulas, which are good to a fraction of a degree. The direct-sun times treat the flat's own walls, the acoustic fin and both towers as solid from the ground to the roof, and take the hills from the same terrain as the views; nearby buildings, trees (unless you add them), cloud and haze are left out. The light and shadows in the 3D view come from the same sun, and in the dollhouse the flat's ceiling still blocks the light even though you can't see it.</li>
         <li data-zh="周邊視角拉遠時見到的香港其他地區，是在打開頁面時由瀏覽器即時載入：地勢（整個香港，連大嶼山、機場、屯門、元朗及離島）取自 AWS Terrain Tiles（Mapzen，主要來自 SRTM，與附近地形同一來源），海岸線、水塘、主要道路和市區範圍取自 OpenStreetMap（經 OpenFreeMap / OpenMapTiles 向量圖塊），地名和山峰高度亦取自 OpenStreetMap。市區範圍按道路密度估算，只作示意。拉近時，視點附近的建築物亦會從同一份 OpenStreetMap 資料逐步載入，有記錄高度的按高度顯示；屋苑、建築物和道路名稱則取自地政總署的地圖標籤（© 地圖資料由地政總署提供）。如未能載入，周邊視角只顯示將軍澳一帶。">The rest of Hong Kong in the area view (all of it, including Lantau, the airport, Tuen Mun, Yuen Long and the outlying islands) is loaded by your browser when the page opens: the terrain from the AWS Terrain Tiles (Mapzen, mostly SRTM, the same source as the nearby terrain), and the coastline, reservoirs, main roads and built-up areas from OpenStreetMap through OpenFreeMap's OpenMapTiles vector tiles. Place names and peak heights are also from OpenStreetMap. Built-up areas are estimated from how dense the roads are, so treat them as a rough guide. Zoomed in, the buildings round the point you're looking at stream in from the same OpenStreetMap data, with heights where they are mapped, and the names of estates, buildings and roads come from the Lands Department's map labels (© Map information from Lands Department). If they can't be loaded, the area view shows only the Tseung Kwan O area.</li>
+        <li data-zh="「航拍照片」地圖把地政總署地圖 API 的航拍照片鋪在同一地形上；「立體實景」地圖串流地政總署的可視化三維地圖（方格形式模型，由傾斜航拍照片製成的全港網格模型，經空間數據共享平台以 Cesium 3D Tiles 提供，需要免費 API Key）。模型的高度由 WGS84 橢球高轉為主水平基準。由於照片拍攝時屋苑尚未落成，屋苑地段範圍內的模型被切走，改由本頁繪畫。兩者都要連接網絡，只可在 yingfai.percy.hk 使用；海景數字和日照時間仍按上述地形計算。">The "Aerial photos" map lays the Lands Department's aerial imagery (from its map API) over the same terrain. The "3D model" map streams the Lands Department's 3D Visualisation Map (tile-based models: a mesh of the whole of Hong Kong made from oblique aerial photos, served as Cesium 3D Tiles through the CSDI Portal; it needs a free API key), with its WGS84 ellipsoidal heights turned into mPD. The photos were taken before the estate was built, so the model is cut away over the estate's lot and the page draws its own. Both need the network, so they work on yingfai.percy.hk only; the sea-view figures and sun hours still come from the terrain described above.</li>
       </ul>
     </details>
   </aside>
@@ -1246,7 +1264,7 @@ window.YF = (() => {
   return {
     get lang() { return lang; }, get poiOn() { return poiOn; }, get siteOn() { return siteOn; }, get roadsOn() { return roadsOn; }, get bldgOn() { return bldgOn; }, get estOn() { return estOn; }, isEst, poiShown,
     t, dir16, POIS, CATS, SITE, poiName, buildSite, onSite: f => siteFns.push(f), onRoads: f => roadFns.push(f), onBldg: f => bldgFns.push(f), onEst: f => estFns.push(f),
-    ROADS, roadName, surfaceH, makeRoads, makeBuildings, makeEstate, siteClamp, keyPlan, towerSegments, FLATKEY, BLOCKS, floorZ, DECK,
+    ROADS, roadName, surfaceH, makeRoads, makeBuildings, makeEstate, siteClamp, SITE, keyPlan, towerSegments, FLATKEY, BLOCKS, floorZ, DECK,
     PLAN, flatFrame, toWorld, TYPICAL, FLAT_NOS, corridorGrid, onCorridor,
     onLang: f => langFns.push(f), onPoi: f => poiFns.push(f),
     onPick: f => { pickFn = f; poiList(); }
@@ -3108,6 +3126,495 @@ function btStep() {
   const t = btQueue.shift(); if (!t || !t.layer) return;
   btDrop(t); t.mesh = btBuild(t); btLast = 0; shadowDirty = dirty = true;
 }
+// ---------------- the map's look: drawn, aerial photos, or the Lands Department's 3D model ----------------
+// 'simple' is the drawn map above. 'aerial' lays the Lands Department's aerial photos (its map API, no key needed) over
+// the same terrain, in tiles that get sharper towards the camera. '3d' streams the Lands Department's 3D Visualisation
+// Map (tile-based models: one textured mesh of the whole of Hong Kong made from oblique aerial photos, every building,
+// tree and slope) as Cesium 3D Tiles; that needs a free API key from the Lands Department (3dmap@landsd.gov.hk), set
+// below for the site or pasted in by a visitor (kept in their browser). Both need the network, so they work on the
+// public site but not where outside data is blocked.
+const CSDI_KEY = '';
+const MAP = { style: 'simple', key: '' };
+try { MAP.style = localStorage.getItem('yf-map') || 'simple'; MAP.key = localStorage.getItem('yf-csdi-key') || ''; } catch (e) {}
+if (!/^(simple|aerial|3d)$/.test(MAP.style)) MAP.style = 'simple';
+const csdiKey = () => MAP.key || CSDI_KEY;
+// the shared bits: web-mercator tiles in the local frame, the camera's frustum and its pixels per metre at 1 m
+const mercX = lon => (lon + 180) / 360, mercY = lat => { const s = Math.sin(lat * Math.PI / 180); return .5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); };
+const mercLon = mx => mx * 360 - 180, mercLat = my => Math.atan(Math.sinh(Math.PI * (1 - 2 * my))) * 180 / Math.PI;
+const VIEW = { frustum: new THREE.Frustum(), m: new THREE.Matrix4(), k: 1, pos: new THREE.Vector3() };
+// a key that changes when the view does
+const viewKey = () => { const p = cam.position, q = cam.quaternion; return [p.x, p.y, p.z, q.x, q.y, q.z, q.w].map(v => v.toFixed(2)).join() + cam.fov + canvas.clientWidth + 'x' + canvas.clientHeight; };
+function viewUpdate() {
+  cam.updateMatrixWorld(); VIEW.m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); VIEW.frustum.setFromProjectionMatrix(VIEW.m);
+  VIEW.k = Math.max(1, canvas.clientHeight) / (2 * Math.tan(cam.fov * Math.PI / 360)); VIEW.pos.copy(cam.position);
+}
+// the estate's lot as a shader test: the 3D model is cut away inside it (the photos predate the towers), and in its
+// place the page's own platform shows
+const SITE_N = YF.SITE.pts.length, SITE_U = { value: YF.SITE.pts.map(([x, y]) => new THREE.Vector2(x, y)) };
+function siteCut(m, keepInside) {
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uSite = SITE_U;
+    sh.vertexShader = 'varying vec2 vSiteXY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvSiteXY = (modelMatrix * vec4(transformed, 1.0)).xz * vec2(1.0, -1.0);');
+    sh.fragmentShader = `varying vec2 vSiteXY;\nuniform vec2 uSite[${SITE_N}];\nbool inSite(vec2 p) { bool c = false; vec2 b = uSite[${SITE_N - 1}]; for (int i = 0; i < ${SITE_N}; i++) { vec2 a = uSite[i]; if ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) c = !c; b = a; } return c; }\n`
+      + sh.fragmentShader.replace('void main() {', `void main() {\n if (inSite(vSiteXY) != ${keepInside ? 'true' : 'false'}) discard;`);
+  };
+  m.customProgramCacheKey = () => 'site' + (keepInside ? 1 : 0);
+  return m;
+}
+
+// ---- aerial photos on the terrain ----
+// A quadtree of map tiles from zoom 10 down to 19: each tile is a small grid laid on the drawn surface (the local grids
+// near the estate, the wide one beyond) with its photo on top and a skirt to hide the seams; a tile splits into its four
+// children where one of its photo's pixels would cover more than about 1.3 screen pixels, and stays until all four
+// children's photos are in. Tiles wholly out at sea are skipped, the sea is drawn anyway.
+const AQ_URL = (z, x, y) => `https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/${z}/${x}/${y}.png`;
+const AQ_MIN = 10, AQ_MAX = 18, AQ_SEG = 16, AQ_KEEP = 360, AQ_PAR = 6, AQ_PX = 1.8;
+const aqGrp = new THREE.Group(); aqGrp.visible = false; scene.add(aqGrp);
+const AQ = new Map(), AQ_ROOTS = [];
+const aqMat = new THREE.MeshLambertMaterial({ color: 0xbdbdbd });   // shared look; each tile gets its own copy with its map
+let aqBusy = 0, aqTick = 0, aqFails = 0, aqOk = 0, aqVer = '', aqNeed = true, aqLast = 0, aqView = '', aqDrawn = '';
+function aqTile(z, x, y) {
+  const k = z + '/' + x + '/' + y; let t = AQ.get(k); if (t) return t;
+  const n = 2 ** z, [x0, y1] = toLocal(mercLon(x / n), mercLat(y / n)), [x1, y0] = toLocal(mercLon((x + 1) / n), mercLat((y + 1) / n));
+  t = { k, z, x, y, x0, x1, y0, y1, w: x1 - x0, kids: null, img: null, state: 'idle', mesh: null, seen: 0, lo: -10, hi: 600, sea: null };
+  AQ.set(k, t); return t;
+}
+{ // the zoom-10 tiles over the wide grid
+  const n = 2 ** AQ_MIN, lon = x => GEO.lon0 + x / GEO.kx, lat = y => GEO.lat0 + y / GEO.ky;
+  const xa = Math.floor(mercX(lon(WIDE.x0)) * n), xb = Math.floor(mercX(lon(WIDE.x0 + (WIDE.nx - 1) * WIDE.s)) * n);
+  const ya = Math.floor(mercY(lat(WIDE.y1)) * n), yb = Math.floor(mercY(lat(WIDE.y1 - (WIDE.ny - 1) * WIDE.s)) * n);
+  for (let x = xa; x <= xb; x++) for (let y = ya; y <= yb; y++) AQ_ROOTS.push(aqTile(AQ_MIN, x, y));
+}
+// all sea (by the map's coastline, once the rest of Hong Kong is in)? Then nothing to draw
+function aqAllSea(t) {
+  if (t.sea !== null) return t.sea; if (!WIDE.sea) return false;
+  for (let j = 0; j <= 6; j++) for (let i = 0; i <= 6; i++) { const s = WIDE.sea(t.x0 + t.w * i / 6, t.y1 - (t.y1 - t.y0) * j / 6); if (s !== true) return (t.sea = false); }
+  return (t.sea = true);
+}
+function aqBuild(t) {
+  const N = AQ_SEG, canopy = st.trees ? 10 : 0, n = 2 ** t.z, pos = [], uv = [], idx = [];
+  let lo = Infinity, hi = -Infinity;
+  for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+    const x = t.x0 + t.w * i / N, my = (t.y + j / N) / n, y = (mercLat(my) - GEO.lat0) * GEO.ky;
+    const h = surfAll(x, y, canopy); lo = Math.min(lo, h); hi = Math.max(hi, h);
+    pos.push(x, h, -y); uv.push(i / N, 1 - j / N);
+  }
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + 1, d = a + N + 1, e = d + 1; idx.push(a, d, b, b, d, e); }
+  // the skirt: the edge again, dropped, facing both ways
+  const drop = Math.max(6, t.w / N * .6), edge = [];
+  for (let i = 0; i <= N; i++) edge.push(i); for (let j = 1; j <= N; j++) edge.push(j * (N + 1) + N);
+  for (let i = N - 1; i >= 0; i--) edge.push(N * (N + 1) + i); for (let j = N - 1; j >= 1; j--) edge.push(j * (N + 1));
+  const base = pos.length / 3;
+  edge.forEach(v => { pos.push(pos[v * 3], pos[v * 3 + 1] - drop, pos[v * 3 + 2]); uv.push(uv[v * 2], uv[v * 2 + 1]); });
+  for (let q = 0; q < edge.length; q++) { const a = edge[q], b = edge[(q + 1) % edge.length], c = base + q, d = base + (q + 1) % edge.length; idx.push(a, c, b, b, c, d, a, b, c, b, d, c); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
+  if (t.mesh) { t.mesh.geometry.dispose(); t.mesh.geometry = g; }
+  else {
+    const tex = new THREE.Texture(t.img); tex.needsUpdate = true; tex.anisotropy = 4; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+    const m = aqMat.clone(); m.map = tex;
+    t.mesh = new THREE.Mesh(g, m); t.mesh.matrixAutoUpdate = false; t.mesh.userData.noShadow = true; t.mesh.visible = false; aqGrp.add(t.mesh);
+  }
+  t.lo = lo - drop; t.hi = hi; t.canopy = canopy;
+}
+function aqLoad(t) {
+  if (t.state !== 'idle' || aqBusy >= AQ_PAR) return; t.state = 'loading'; aqBusy++;
+  const im = new Image(); im.crossOrigin = 'anonymous';
+  im.onload = () => { aqBusy--; t.img = im; t.state = 'ready'; aqOk++; aqBuild(t); aqNeed = true; dirty = true; };
+  im.onerror = () => { aqBusy--; t.state = 'failed'; aqFails++; aqNeed = true; };
+  im.src = AQ_URL(t.z, t.x, t.y);
+}
+function aqDrop(t) { if (t.mesh) { aqGrp.remove(t.mesh); t.mesh.geometry.dispose(); t.mesh.material.map.dispose(); t.mesh.material.dispose(); t.mesh = null; } t.img = null; t.state = 'idle'; }
+const _aqBox = new THREE.Box3(), _aqP = new THREE.Vector3();
+function aqVisible(t) { _aqBox.min.set(t.x0, t.lo, -t.y1); _aqBox.max.set(t.x1, Math.max(t.hi, t.lo + 1), -t.y0); return VIEW.frustum.intersectsBox(_aqBox); }
+function aqNeedsSplit(t) {
+  if (t.z >= AQ_MAX) return false;
+  _aqBox.min.set(t.x0, t.lo, -t.y1); _aqBox.max.set(t.x1, Math.max(t.hi, t.lo + 1), -t.y0);
+  const d = Math.max(1, _aqBox.distanceToPoint(VIEW.pos));
+  return t.w / 256 / d * VIEW.k > AQ_PX;
+}
+// ready to draw in place of its parent: in, or nothing to draw (out of view or at sea)
+const aqKidReady = c => c.state === 'ready' || c.state === 'failed' || aqAllSea(c) || !aqVisible(c);
+function aqUpdate(now) {
+  const on = MAP.style === 'aerial'; aqGrp.visible = on;
+  if (!on) return;
+  const vk = viewKey(); if (vk !== aqView) { aqView = vk; aqNeed = true; }
+  if (!aqNeed || now - aqLast < 120) return;
+  aqNeed = false; aqLast = now; aqTick++; viewUpdate();
+  // the surface changes with the trees option and once the rest of Hong Kong is in
+  const ver = (st.trees ? 10 : 0) + '/' + WIDE.ver;
+  if (ver !== aqVer) { aqVer = ver; for (const t of AQ.values()) { t.sea = null; if (t.state === 'ready') aqBuild(t); } }
+  const draw = [], want = [];
+  const visit = t => {
+    if (aqAllSea(t) || !aqVisible(t)) return;
+    t.seen = aqTick;
+    if (t.state === 'idle') want.push([t, 0]);
+    if (aqNeedsSplit(t)) {
+      if (!t.kids) t.kids = [0, 1, 2, 3].map(q => aqTile(t.z + 1, t.x * 2 + (q & 1), t.y * 2 + (q >> 1)));
+      for (const c of t.kids) { if (c.state === 'idle' && !aqAllSea(c) && aqVisible(c)) want.push([c, t.w]); c.seen = aqTick; }
+      if (t.kids.every(aqKidReady)) { t.kids.forEach(visit); return; }
+    }
+    if (t.state === 'ready') draw.push(t);
+  };
+  AQ_ROOTS.forEach(visit);
+  for (const t of AQ.values()) if (t.mesh) t.mesh.visible = false;
+  for (const t of draw) t.mesh.visible = true;
+  const sig = draw.map(t => t.k).join(); if (sig !== aqDrawn) { aqDrawn = sig; dirty = true; }
+  // the closest and coarsest first
+  want.sort((a, b) => a[0].z - b[0].z || Math.hypot((a[0].x0 + a[0].x1) / 2 - VIEW.pos.x, (a[0].y0 + a[0].y1) / 2 + VIEW.pos.z) - Math.hypot((b[0].x0 + b[0].x1) / 2 - VIEW.pos.x, (b[0].y0 + b[0].y1) / 2 + VIEW.pos.z));
+  for (const [t] of want) { if (aqBusy >= AQ_PAR) break; aqLoad(t); }
+  if (want.length || aqBusy) aqNeed = true;
+  // keep the newest few hundred photos
+  const loaded = [...AQ.values()].filter(t => t.state === 'ready');
+  if (loaded.length > AQ_KEEP) loaded.sort((a, b) => a.seen - b.seen).slice(0, loaded.length - AQ_KEEP).forEach(t => { if (t.seen < aqTick) aqDrop(t); });
+  if (aqFails > 6 && !aqOk) mapFailed('aerial');
+}
+// the photo tiles cover the whole view once the zoom-10 ones are in
+const aqCovers = () => AQ_ROOTS.some(t => t.state === 'ready') && AQ_ROOTS.every(t => t.state === 'ready' || t.state === 'failed' || aqAllSea(t));
+
+// ---- the Lands Department's 3D model ----
+// A small Cesium 3D Tiles reader: tileset JSON (with external tilesets), boxes, regions and spheres, ADD and REPLACE
+// refinement, and b3dm or glb content with KTX2 (Basis) or JPEG/PNG textures. Each tile is drawn when its geometric
+// error would show as more than T3_SSE pixels; finer tiles load nearest-coarsest first, a parent stays until all its
+// visible children are in, and the least recently seen tiles are let go past a budget. Vertices go from Earth-centred
+// coordinates to the page's frame through latitude and longitude, so the model sits on the same flat frame as everything
+// else, with ellipsoidal heights turned into mPD.
+const T3_URL = 'https://data.map.gov.hk/api/3d-data/meshmodel/WGS84/tileset.json';
+const T3_SSE = 18, T3_PAR = 8, T3_KEEP = 300, T3_FAR = 42000;
+let T3_DATUM = 2.4;   // mPD = WGS84 ellipsoidal height + this
+const t3Grp = new THREE.Group(); t3Grp.visible = false; scene.add(t3Grp);
+const T3 = { root: null, state: 'idle', busy: 0, tick: 0, need: true, last: 0, loaded: 0, fails: 0, err: '', light: 1, mats: new Set(), view: '', drawn: '', test: null };
+const WGS_A = 6378137, WGS_B = 6356752.314245, WGS_E2 = 6.69437999014e-3, WGS_EP2 = (WGS_A * WGS_A - WGS_B * WGS_B) / (WGS_B * WGS_B);
+// Earth-centred (metres) to the page's frame: [east, north, mPD]
+function ecefToLocal(X, Y, Z, out) {
+  const p = Math.hypot(X, Y), th = Math.atan2(Z * WGS_A, p * WGS_B), s = Math.sin(th), c = Math.cos(th);
+  const lat = Math.atan2(Z + WGS_EP2 * WGS_B * s * s * s, p - WGS_E2 * WGS_A * c * c * c), lon = Math.atan2(Y, X);
+  const sl = Math.sin(lat), N = WGS_A / Math.sqrt(1 - WGS_E2 * sl * sl), h = p / Math.cos(lat) - N;
+  out[0] = (lon * 180 / Math.PI - GEO.lon0) * GEO.kx; out[1] = (lat * 180 / Math.PI - GEO.lat0) * GEO.ky; out[2] = h + T3_DATUM;
+  return out;
+}
+function llhToEcef(lon, lat, h) {
+  const a = lon * Math.PI / 180, b = lat * Math.PI / 180, N = WGS_A / Math.sqrt(1 - WGS_E2 * Math.sin(b) ** 2);
+  return new THREE.Vector3((N + h) * Math.cos(b) * Math.cos(a), (N + h) * Math.cos(b) * Math.sin(a), (N * (1 - WGS_E2) + h) * Math.sin(b));
+}
+const t3Url = (u, base) => { const r = new URL(u, base); const k = csdiKey(); if (k && /data\.map\.gov\.hk$/.test(r.hostname) && !r.searchParams.has('key')) r.searchParams.set('key', k); return r.href; };
+const Y_UP_TO_Z_UP = new THREE.Matrix4().makeRotationX(Math.PI / 2);
+// a tile's bounds as a sphere in the page's frame: centre (three's x, y, z) and radius
+function t3Bound(bv, M) {
+  const c = new THREE.Vector3(), o = [0, 0, 0]; let r = 0;
+  if (bv.box) {
+    const b = bv.box, ctr = new THREE.Vector3(b[0], b[1], b[2]).applyMatrix4(M), e = M.elements;
+    const ax = [[b[3], b[4], b[5]], [b[6], b[7], b[8]], [b[9], b[10], b[11]]].map(([x, y, z]) => new THREE.Vector3(x, y, z).transformDirection(M).multiplyScalar(Math.hypot(e[0] * x + e[4] * y + e[8] * z, e[1] * x + e[5] * y + e[9] * z, e[2] * x + e[6] * y + e[10] * z)));
+    r = Math.sqrt(ax.reduce((a, v) => a + v.lengthSq(), 0)); ecefToLocal(ctr.x, ctr.y, ctr.z, o);
+  } else if (bv.region) {
+    const [w, s, e, n, h0, h1] = bv.region, d = 180 / Math.PI;
+    const lo = (w + e) / 2 * d, la = (s + n) / 2 * d, ctr = llhToEcef(lo, la, (h0 + h1) / 2);
+    const corner = llhToEcef(w * d, s * d, h0); r = ctr.distanceTo(corner); ecefToLocal(ctr.x, ctr.y, ctr.z, o);
+  } else if (bv.sphere) {
+    const s = bv.sphere, ctr = new THREE.Vector3(s[0], s[1], s[2]).applyMatrix4(M), e = M.elements;
+    r = s[3] * Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])); ecefToLocal(ctr.x, ctr.y, ctr.z, o);
+  }
+  c.set(o[0], o[2], -o[1]); return { c, r };
+}
+function t3Node(j, parent, base, M0) {
+  const M = j.transform ? M0.clone().multiply(new THREE.Matrix4().fromArray(j.transform)) : M0;
+  const uri = j.content && (j.content.uri || j.content.url);
+  const t = { parent, M, b: t3Bound(j.boundingVolume, M), ge: j.geometricError || 0, refine: (j.refine || (parent && parent.refine) || 'REPLACE').toUpperCase(),
+    kids: [], url: uri ? t3Url(uri, base) : null, ext: !!uri && /\.json(\?|$)/i.test(uri), state: uri ? 'idle' : 'none', obj: null, seen: 0, bytes: 0 };
+  if (t.ext) t.state = 'idle';
+  for (const k of j.children || []) t.kids.push(t3Node(k, t, base, M));
+  return t;
+}
+function t3Fetch(url) { return fetch(url).then(r => { if (!r.ok) throw new Error(r.status === 401 ? 'key' : 'http ' + r.status); return r; }); }
+function t3Start() {
+  if (T3.state === 'loading' || T3.state === 'ready') return;
+  if (!csdiKey() && !T3.test) { T3.state = 'nokey'; mapUI(); return; }
+  T3.state = 'loading'; mapUI();
+  const url = T3.test ? T3.test.url : t3Url(T3_URL, location.href);
+  t3Fetch(url).then(r => r.json()).then(j => {
+    T3.root = t3Node(j.root, null, url, T3.test ? T3.test.M : new THREE.Matrix4()); T3.root.geRoot = j.geometricError;
+    T3.state = 'ready'; T3.need = true; mapUI(); dirty = true;
+  }).catch(e => { T3.state = e.message === 'key' ? 'badkey' : 'failed'; T3.err = e.message; mapUI(); });
+}
+// ---- KTX2 textures: transcoded off the main thread by the Basis Universal transcoder, to whatever this GPU takes ----
+const BASIS_PATH = 'https://cdn.jsdelivr.net/npm/three@0.150.0/examples/jsm/libs/basis/';
+const KTX = { workers: [], next: 0, id: 0, cb: new Map(), init: null, fmt: null };
+function ktxFormat() {
+  if (KTX.fmt) return KTX.fmt;
+  const ex = renderer.extensions;
+  KTX.fmt = ex.has('WEBGL_compressed_texture_s3tc') ? { t: 2, f: THREE.RGB_S3TC_DXT1_Format }
+    : ex.has('WEBGL_compressed_texture_etc') ? { t: 0, f: THREE.RGB_ETC2_Format }
+    : ex.has('WEBGL_compressed_texture_etc1') ? { t: 0, f: THREE.RGB_ETC1_Format }
+    : ex.has('WEBGL_compressed_texture_astc') ? { t: 10, f: THREE.RGBA_ASTC_4x4_Format }
+    : { t: 13, f: THREE.RGBAFormat, raw: true };
+  return KTX.fmt;
+}
+const KTX_WORKER = `let M = null; const q = [];
+const run = d => { const f = new M.KTX2File(new Uint8Array(d.buf));
+  try {
+    if (!f.isValid() || !f.startTranscoding()) throw new Error('bad ktx2');
+    const levels = d.mips ? f.getLevels() : 1, out = [];
+    for (let l = 0; l < levels; l++) {
+      const info = f.getImageLevelInfo(l, 0, 0), dst = new Uint8Array(f.getImageTranscodedSizeInBytes(l, 0, 0, d.fmt));
+      if (!f.transcodeImage(dst, l, 0, 0, d.fmt, 0, -1, -1)) throw new Error('transcode');
+      out.push({ data: dst, width: info.origWidth, height: info.origHeight });
+    }
+    self.postMessage({ id: d.id, mips: out }, out.map(m => m.data.buffer));
+  } catch (e) { self.postMessage({ id: d.id, err: String(e) }); } finally { f.close(); f.delete(); } };
+self.onmessage = e => { const d = e.data;
+  if (d.init) { importScripts(d.js); BASIS({ wasmBinary: d.wasm }).then(m => { m.initializeBasis(); M = m; q.splice(0).forEach(run); }); return; }
+  if (M) run(d); else q.push(d); };`;
+function ktxInit() {
+  if (KTX.init) return KTX.init;
+  KTX.init = Promise.all([fetch(BASIS_PATH + 'basis_transcoder.js').then(r => r.text()), fetch(BASIS_PATH + 'basis_transcoder.wasm').then(r => r.arrayBuffer())]).then(([js, wasm]) => {
+    const jsUrl = URL.createObjectURL(new Blob([js], { type: 'text/javascript' })), wUrl = URL.createObjectURL(new Blob([KTX_WORKER], { type: 'text/javascript' }));
+    for (let i = 0; i < Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 2) - 1)); i++) {
+      const w = new Worker(wUrl); w.onmessage = e => { const f = KTX.cb.get(e.data.id); KTX.cb.delete(e.data.id); if (f) f(e.data); };
+      w.postMessage({ init: true, js: jsUrl, wasm: wasm.slice(0) }); KTX.workers.push(w);
+    }
+  });
+  return KTX.init;
+}
+function ktxTexture(buf) {
+  return ktxInit().then(() => new Promise((res, rej) => {
+    const id = ++KTX.id, F = ktxFormat(); KTX.cb.set(id, d => {
+      if (d.err) return rej(new Error(d.err));
+      const m0 = d.mips[0];
+      const tex = F.raw ? new THREE.DataTexture(m0.data, m0.width, m0.height, THREE.RGBAFormat) : new THREE.CompressedTexture(d.mips, m0.width, m0.height, F.f, THREE.UnsignedByteType);
+      tex.minFilter = d.mips.length > 1 && !F.raw ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
+      tex.generateMipmaps = false; tex.flipY = false; tex.anisotropy = 4; tex.needsUpdate = true; tex.userData.bytes = d.mips.reduce((a, m) => a + m.data.byteLength, 0);
+      res(tex);
+    });
+    const w = KTX.workers[KTX.next++ % KTX.workers.length]; w.postMessage({ id, buf, fmt: F.t, mips: true }, [buf]);
+  }));
+}
+function imgTexture(buf, mime) {
+  return createImageBitmap(new Blob([buf], { type: mime || 'image/jpeg' }), { imageOrientation: 'none' }).then(bmp => {
+    const tex = new THREE.Texture(bmp); tex.flipY = false; tex.needsUpdate = true; tex.anisotropy = 4; tex.userData.bytes = bmp.width * bmp.height * 4; return tex;
+  });
+}
+// ---- b3dm and glb content ----
+const GL_TYPE = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
+const GL_N = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
+function glbRead(buf, off) {
+  const dv = new DataView(buf, off), td = new TextDecoder();
+  if (dv.getUint32(0, true) !== 0x46546C67) throw new Error('not glb');
+  const len = dv.getUint32(8, true); let p = 12, json = null, bin = null;
+  while (p < len) {
+    const cl = dv.getUint32(p, true), ct = dv.getUint32(p + 4, true);
+    if (ct === 0x4E4F534A) json = JSON.parse(td.decode(new Uint8Array(buf, off + p + 8, cl))); else if (ct === 0x004E4942) bin = off + p + 8;
+    p += 8 + cl;
+  }
+  return { j: json, bin };
+}
+function accRead(g, buf, i, asFloat) {
+  const a = g.j.accessors[i], bv = g.j.bufferViews[a.bufferView], T = GL_TYPE[a.componentType], n = GL_N[a.type];
+  const start = g.bin + (bv.byteOffset || 0) + (a.byteOffset || 0), stride = bv.byteStride || 0, es = T.BYTES_PER_ELEMENT;
+  let out;
+  if (!stride || stride === n * es) out = new T(buf.slice(start, start + a.count * n * es));
+  else { out = new T(a.count * n); const dv = new DataView(buf); const get = { 5120: 'getInt8', 5121: 'getUint8', 5122: 'getInt16', 5123: 'getUint16', 5125: 'getUint32', 5126: 'getFloat32' }[a.componentType];
+    for (let k = 0; k < a.count; k++) for (let c = 0; c < n; c++) out[k * n + c] = dv[get](start + k * stride + c * es, true); }
+  if (asFloat && a.normalized && !(out instanceof Float32Array)) { const m = { 5120: 127, 5121: 255, 5122: 32767, 5123: 65535 }[a.componentType]; out = Float32Array.from(out, v => Math.max(v / m, -1)); }
+  return out;
+}
+function nodeMatrix(nd) {
+  if (nd.matrix) return new THREE.Matrix4().fromArray(nd.matrix);
+  const m = new THREE.Matrix4(), t = nd.translation || [0, 0, 0], r = nd.rotation || [0, 0, 0, 1], s = nd.scale || [1, 1, 1];
+  return m.compose(new THREE.Vector3(...t), new THREE.Quaternion(...r), new THREE.Vector3(...s));
+}
+async function t3Content(t, buf) {
+  const dv = new DataView(buf), magic = String.fromCharCode(dv.getUint8(0), dv.getUint8(1), dv.getUint8(2), dv.getUint8(3));
+  let glbOff = 0, rtc = null;
+  if (magic === 'b3dm') {
+    const fj = dv.getUint32(12, true), fb = dv.getUint32(16, true), bj = dv.getUint32(20, true), bb = dv.getUint32(24, true);
+    const ft = fj ? JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 28, fj))) : {};
+    if (Array.isArray(ft.RTC_CENTER)) rtc = ft.RTC_CENTER; else if (ft.RTC_CENTER) { const f = new Float32Array(buf.slice(28 + fj + ft.RTC_CENTER.byteOffset, 28 + fj + ft.RTC_CENTER.byteOffset + 12)); rtc = [...f]; }
+    glbOff = 28 + fj + fb + bj + bb;
+  } else if (magic !== 'glTF') throw new Error('content ' + magic);
+  const g = glbRead(buf, glbOff), J = g.j;
+  if (!rtc && J.extensions && J.extensions.CESIUM_RTC) rtc = J.extensions.CESIUM_RTC.center;
+  // textures, once each
+  const texs = new Map();
+  const texFor = ti => {
+    if (texs.has(ti)) return texs.get(ti);
+    const T = J.textures[ti], src = T.extensions && T.extensions.KHR_texture_basisu ? T.extensions.KHR_texture_basisu.source : T.source, im = J.images[src];
+    const bv = J.bufferViews[im.bufferView], b = buf.slice(g.bin + (bv.byteOffset || 0), g.bin + (bv.byteOffset || 0) + bv.byteLength);
+    const p = (im.mimeType === 'image/ktx2' ? ktxTexture(b) : imgTexture(b, im.mimeType)).catch(() => null);
+    texs.set(ti, p); return p;
+  };
+  // the transform from a primitive's own coordinates to Earth-centred ones
+  const base = t.M.clone(); if (rtc) base.multiply(new THREE.Matrix4().makeTranslation(rtc[0], rtc[1], rtc[2])); base.multiply(Y_UP_TO_Z_UP);
+  const prims = [];
+  const walk = (ni, Mp) => {
+    const nd = J.nodes[ni], M = Mp.clone().multiply(nodeMatrix(nd));
+    if (nd.mesh !== undefined) for (const pr of J.meshes[nd.mesh].primitives) if ((pr.mode === undefined || pr.mode === 4) && !(pr.extensions && pr.extensions.KHR_draco_mesh_compression)) prims.push([pr, M]);
+    for (const c of nd.children || []) walk(c, M);
+  };
+  for (const ni of (J.scenes ? J.scenes[J.scene || 0].nodes : J.nodes.map((_, i) => i))) walk(ni, base);
+  const grp = new THREE.Group(), o = [0, 0, 0]; let bytes = 0;
+  for (const [pr, M] of prims) {
+    const p = accRead(g, buf, pr.attributes.POSITION), e = M.elements, n = p.length / 3, pos = new Float32Array(n * 3);
+    for (let k = 0; k < n; k++) {
+      const x = p[k * 3], y = p[k * 3 + 1], z = p[k * 3 + 2];
+      ecefToLocal(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14], o);
+      pos[k * 3] = o[0]; pos[k * 3 + 1] = o[2]; pos[k * 3 + 2] = -o[1];
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    if (pr.attributes.TEXCOORD_0 !== undefined) geo.setAttribute('uv', new THREE.BufferAttribute(accRead(g, buf, pr.attributes.TEXCOORD_0, true), 2));
+    if (pr.indices !== undefined) { const ix = accRead(g, buf, pr.indices); geo.setIndex(new THREE.BufferAttribute(ix instanceof Uint8Array ? Uint16Array.from(ix) : ix, 1)); }
+    geo.computeBoundingSphere(); bytes += pos.byteLength * 1.7;
+    const mt = pr.material !== undefined ? J.materials[pr.material] : null, pbr = mt && mt.pbrMetallicRoughness, bt = pbr && pbr.baseColorTexture;
+    const mat = siteCut(new THREE.MeshBasicMaterial({ color: new THREE.Color(T3.light, T3.light, T3.light), side: mt && mt.doubleSided ? THREE.DoubleSide : THREE.FrontSide }), false);
+    if (pbr && pbr.baseColorFactor && !bt) mat.userData.base = pbr.baseColorFactor;
+    if (bt) { const tex = await texFor(bt.index); if (tex) { mat.map = tex; bytes += tex.userData.bytes || 0; } }
+    T3.mats.add(mat);
+    const mesh = new THREE.Mesh(geo, mat); mesh.matrixAutoUpdate = false; mesh.userData.noShadow = true; grp.add(mesh);
+  }
+  grp.matrixAutoUpdate = false; grp.visible = false;
+  return { grp, bytes };
+}
+function t3Free(t) {
+  if (t.obj) { t3Grp.remove(t.obj); t.obj.traverse(m => { if (m.isMesh) { m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); T3.mats.delete(m.material); m.material.dispose(); } }); t.obj = null; T3.loaded--; }
+  t.state = 'idle';
+}
+function t3Load(t) {
+  if (t.state !== 'idle' || T3.busy >= T3_PAR) return; t.state = 'loading'; T3.busy++;
+  const done = () => { T3.busy--; T3.need = true; dirty = true; };
+  if (t.ext) {
+    t3Fetch(t.url).then(r => r.json()).then(j => { t.kids.push(t3Node(j.root, t, t.url, t.M)); t.state = 'none'; t.extDone = true; })
+      .catch(() => { t.state = 'failed'; T3.fails++; }).finally(done);
+    return;
+  }
+  t3Fetch(t.url).then(r => r.arrayBuffer()).then(b => t3Content(t, b)).then(({ grp, bytes }) => {
+    if (t.state !== 'loading') { grp.traverse(m => { if (m.isMesh) { m.geometry.dispose(); m.material.dispose(); } }); return; }
+    t.obj = grp; t.bytes = bytes; t.state = 'ready'; T3.loaded++; t3Grp.add(grp);
+  }).catch(() => { t.state = 'failed'; T3.fails++; }).finally(done);
+}
+// can a tile take its parent's place? Its content is in (or it has none and its own children can), or it's out of view
+function t3Ready(t, depth) {
+  if (t.state === 'ready' || t.state === 'failed' || !t3InView(t)) return true;
+  if (t.state === 'none' && depth < 3 && t.kids.length) return t.kids.every(k => t3Ready(k, depth + 1));
+  return false;
+}
+const _t3S = new THREE.Sphere();
+function t3InView(t) { _t3S.center.copy(t.b.c); _t3S.radius = t.b.r; return VIEW.frustum.intersectsSphere(_t3S) && Math.hypot(t.b.c.x - VIEW.pos.x, t.b.c.z - VIEW.pos.z) - t.b.r < T3_FAR; }
+function t3Sse(t) { const d = Math.max(1, t.b.c.distanceTo(VIEW.pos) - t.b.r); return t.ge * VIEW.k / d; }
+function t3Update(now) {
+  const on = MAP.style === '3d'; t3Grp.visible = on;
+  if (!on) return;
+  if (T3.state === 'idle') t3Start();
+  const vk = viewKey(); if (vk !== T3.view) { T3.view = vk; T3.need = true; }
+  if (T3.state !== 'ready' || !T3.need || now - T3.last < 120) return;
+  T3.need = false; T3.last = now; T3.tick++; viewUpdate();
+  const draw = [], want = [];
+  const visit = t => {
+    if (!t3InView(t)) return;
+    t.seen = T3.tick;
+    const sse = t3Sse(t), refine = sse > T3_SSE && (t.kids.length || t.ext);
+    if (t.ext && !t.extDone) { if (t.state === 'idle') want.push([t, sse]); if (!t.kids.length) return; }
+    if (t.state === 'idle' && !t.ext) want.push([t, sse]);
+    if (refine && t.kids.length) {
+      if (t.refine === 'ADD') { if (t.state === 'ready') draw.push(t); t.kids.forEach(visit); return; }
+      for (const k of t.kids) if (k.state === 'idle' && t3InView(k)) want.push([k, t3Sse(k)]);
+      if (t.kids.every(k => t3Ready(k, 0))) { t.kids.forEach(visit); return; }
+    }
+    if (t.state === 'ready') draw.push(t);
+  };
+  visit(T3.root);
+  t3Grp.children.forEach(g => { g.visible = false; });
+  for (const t of draw) t.obj.visible = true;
+  const sig = draw.length + ':' + draw.map(t => t.url).join(); if (sig !== T3.drawn) { T3.drawn = sig; dirty = true; }
+  want.sort((a, b) => b[1] - a[1]);
+  for (const [t] of want) { if (T3.busy >= T3_PAR) break; t3Load(t); }
+  if (want.length || T3.busy) T3.need = true;
+  if (T3.loaded > T3_KEEP) {
+    const all = []; const walk = t => { if (t.state === 'ready') all.push(t); t.kids.forEach(walk); }; walk(T3.root);
+    all.sort((a, b) => a.seen - b.seen).slice(0, T3.loaded - T3_KEEP).forEach(t => { if (t.seen < T3.tick) t3Free(t); });
+  }
+  T3.count = draw.length;
+  if (T3.fails > 8 && !T3.loaded) mapFailed('3d');
+}
+function t3SetLight(f) { if (Math.abs(f - T3.light) < .01) return; T3.light = f; for (const m of T3.mats) m.color.setScalar(f); }
+// the 3D model shows once its first tiles are in
+const t3Covers = () => T3.state === 'ready' && t3Grp.children.some(g => g.visible);
+
+// ---- which layers show ----
+// the page's own platform, alone, under the 3D model (which is cut away over the lot)
+const siteMat = siteCut(new THREE.MeshLambertMaterial({ vertexColors: true }), true);
+let mapLayersKey = '';
+// run after the roads and buildings have set themselves for the frame
+function mapLayers() {
+  const aerial = MAP.style === 'aerial' && aqCovers(), real = MAP.style === '3d' && t3Covers(), key = aerial + '/' + real;
+  farMesh.visible = !aerial && !real; wideMesh.visible = !aerial && !real && !!WIDE.z;
+  nearMesh.visible = !aerial; nearMesh.material = real ? siteMat : terrMat;
+  if (aerial || real) roadGroup.visible = false;
+  if (real) { wideRoadGrp.visible = false; blds.group.visible = false; btGrp.visible = false; }
+  if (key !== mapLayersKey) { mapLayersKey = key; castDirty = shadowDirty = true; if (!aerial && !real) buildRoads(); credits(); }
+}
+
+// ---- the map control in the panel, the credit line on the view, and a test hook ----
+const MAP_FAIL = {};
+function mapFailed(which) { if (MAP_FAIL[which]) return; MAP_FAIL[which] = true; mapUI(); credits(); }
+function setMap(style) {
+  MAP.style = style; try { localStorage.setItem('yf-map', style); } catch (e) {}
+  if (style === '3d') t3Start();
+  aqNeed = T3.need = true; aqView = T3.view = ''; mapLayersKey = ''; mapLayers(); mapUI(); credits(); dirty = true;
+}
+function mapUI() {
+  const seg = $('mapSeg'); if (!seg) return;
+  const opts = [['simple', T('Drawn', '簡約'), T('Open map data', '開放地圖數據')], ['aerial', T('Aerial photos', '航拍照片'), T('Lands Department', '地政總署')], ['3d', T('3D model', '立體實景'), T('Lands Department', '地政總署')]];
+  seg.innerHTML = opts.map(([k, a, b]) => `<button type="button" data-map="${k}" aria-pressed="${MAP.style === k}">${a}<small>${b}</small></button>`).join('');
+  seg.querySelectorAll('button').forEach(b => { b.onclick = () => setMap(b.dataset.map); });
+  let note = '';
+  if (MAP.style === 'simple') note = T('Terrain, roads and buildings drawn from open map data.', '地形、道路和建築按開放地圖數據繪畫。');
+  else if (MAP.style === 'aerial') note = MAP_FAIL.aerial ? T('The aerial photos couldn\'t be loaded here. They work on yingfai.percy.hk.', '這裏載入不到航拍照片，請到 yingfai.percy.hk 使用。')
+    : T('The Lands Department\'s aerial photos laid over the terrain, sharper the closer you look. Neighbouring buildings are still simple blocks.', '地政總署的航拍照片鋪在地形上，越近越清晰。附近建築仍以簡單方塊顯示。');
+  else {
+    const s = T3.state;
+    note = s === 'nokey' ? T('The Lands Department\'s 3D model of Hong Kong (every building, tree and slope, from aerial photos) needs a free API key. Ask for one at 3dmap@landsd.gov.hk and paste it below. It stays in this browser.', '地政總署的香港立體模型（由航拍照片製成，包括每座建築、樹木和山坡）需要免費 API Key。可電郵 3dmap@landsd.gov.hk 申請，再貼在下面。Key 只會儲存在這個瀏覽器。')
+      : s === 'badkey' ? T('That key wasn\'t accepted. Check it and try again.', '這個 Key 未被接受，請檢查後再試。')
+      : s === 'loading' ? T('Loading the 3D model…', '正在載入立體模型…')
+      : s === 'failed' || MAP_FAIL['3d'] ? T('The 3D model couldn\'t be loaded here. It works on yingfai.percy.hk.', '這裏載入不到立體模型，請到 yingfai.percy.hk 使用。')
+      : T('The Lands Department\'s 3D model of Hong Kong, made from aerial photos. It loads in finer detail as you look closer. The estate is cut out of it and drawn by this page, as the photos were taken before it was built.', '地政總署由航拍照片製成的香港立體模型，越近越精細。由於拍攝時屋苑尚未落成，屋苑範圍由本頁自行繪畫。');
+  }
+  $('mapNote').textContent = note;
+  const form = $('keyForm'), needKey = MAP.style === '3d' && (T3.state === 'nokey' || T3.state === 'badkey');
+  form.hidden = !needKey; $('keyForget').hidden = !(MAP.style === '3d' && MAP.key);
+}
+function credits() {
+  MAP.credit = MAP.style === 'aerial' && !MAP_FAIL.aerial ? T('Aerial photos © Lands Department, HKSAR Government', '航拍照片 © 香港特別行政區政府地政總署')
+    : MAP.style === '3d' && T3.state === 'ready' ? T('3D Visualisation Map © Lands Department, HKSAR Government (CSDI Portal)', '可視化三維地圖 © 香港特別行政區政府地政總署（空間數據共享平台）') : '';
+  dirty = true;
+}
+$('keyForm').addEventListener('submit', e => {
+  e.preventDefault(); const k = $('keyIn').value.trim(); if (!k) return;
+  MAP.key = k; try { localStorage.setItem('yf-csdi-key', k); } catch (err) {}
+  $('keyIn').value = ''; T3.state = 'idle'; T3.root = null; setMap('3d');
+});
+$('keyForget').addEventListener('click', () => {
+  MAP.key = ''; try { localStorage.removeItem('yf-csdi-key'); } catch (e) {}
+  for (const g of [...t3Grp.children]) { t3Grp.remove(g); g.traverse(m => { if (m.isMesh) { m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); } }); }
+  T3.root = null; T3.loaded = 0; T3.mats.clear(); T3.state = 'idle'; setMap('3d');
+});
+// a 3D Tiles set from elsewhere moved to the estate, for testing the reader without the Lands Department's key
+function t3Test(url, h) {
+  const enu = (p, lon, lat) => { const a = lon * Math.PI / 180, b = lat * Math.PI / 180, m = new THREE.Matrix4();
+    m.set(-Math.sin(a), -Math.sin(b) * Math.cos(a), Math.cos(b) * Math.cos(a), p.x, Math.cos(a), -Math.sin(b) * Math.sin(a), Math.cos(b) * Math.sin(a), p.y, 0, Math.cos(b), Math.sin(b), p.z, 0, 0, 0, 1); return m; };
+  return fetch(url).then(r => r.json()).then(j => {
+    const M0 = j.root.transform ? new THREE.Matrix4().fromArray(j.root.transform) : new THREE.Matrix4();
+    const bv = j.root.boundingVolume, c = bv.box ? new THREE.Vector3(bv.box[0], bv.box[1], bv.box[2]).applyMatrix4(M0) : bv.sphere ? new THREE.Vector3(...bv.sphere.slice(0, 3)).applyMatrix4(M0) : llhToEcef((bv.region[0] + bv.region[2]) * 90 / Math.PI, (bv.region[1] + bv.region[3]) * 90 / Math.PI, 0);
+    const o = [0, 0, 0]; ecefToLocal(c.x, c.y, c.z, o); o[2] -= T3_DATUM;
+    const lon = GEO.lon0 + o[0] / GEO.kx, lat = GEO.lat0 + o[1] / GEO.ky, here = [GEO.lon0 + 300 / GEO.kx, GEO.lat0 + 300 / GEO.ky];
+    const from = enu(c, lon, lat), to = enu(llhToEcef(here[0], here[1], (h || 80) - T3_DATUM), here[0], here[1]);
+    T3.test = { url, M: to.multiply(from.invert()) };
+    for (const g of [...t3Grp.children]) t3Grp.remove(g);
+    T3.root = null; T3.loaded = 0; T3.state = 'idle'; setMap('3d'); return T3.test;
+  });
+}
+
+mapUI(); credits(); if (MAP.style === '3d') t3Start();
+
 // ---------------- names of estates, buildings and roads across Hong Kong ----------------
 // From the Lands Department's map labels (one set of label tiles in English and one in Chinese, with the same anchor
 // points and label lines), streamed in round the point you're looking at in the area view.
@@ -4489,7 +4996,13 @@ function hud() {
     const az = ((cs.yaw % 360) + 360) % 360;
     $('hud').innerHTML = `<span>${where} · ${tr(LAYOUTS[st.layout].name)}</span><span>${T(`eye +${EYE_H.toFixed(1)} mPD`, `視線 +${EYE_H.toFixed(1)} mPD`)}</span><span>${T('Facing', '面向')} ${Math.round(az)}° ${dirName(az)}</span>` + sunHud();
   } else $('hud').innerHTML = `<span>${where} · ${tr(LAYOUTS[st.layout].name)}</span>` + (inArea() ? '' : `<span>${T('Walls cut at 1.3 m', '牆身在1.3米高剖開')}</span>`)
-    + (inArea() && WIDE.state === 'loading' ? `<span>${T('Loading the rest of Hong Kong…', '正在載入香港其他地區…')}</span>` : '') + sunHud();
+    + (inArea() && WIDE.state === 'loading' ? `<span>${T('Loading the rest of Hong Kong…', '正在載入香港其他地區…')}</span>` : '') + sunHud() + mapHud();
+  if (st.mode === 'walk') $('hud').innerHTML += mapHud();
+}
+// the map's credit line, and how the 3D model is getting on while it loads
+function mapHud() {
+  const busy = MAP.style === '3d' && T3.state === 'ready' && (T3.busy || !t3Covers()) ? T(' · loading…', ' · 載入中…') : MAP.style === 'aerial' && aqBusy ? T(' · loading…', ' · 載入中…') : '';
+  return MAP.credit ? `<span class="credit">${MAP.credit}${busy}</span>` : '';
 }
 // where the sun is, and which rooms it is shining into
 function sunHud() {
@@ -4574,7 +5087,7 @@ function loop(t) {
   requestAnimationFrame(loop);
   const dt = Math.min(.05, (t - lastT) / 1000); lastT = t;
   sunTick(dt, t); doorTick(dt);
-  btUpdate(t); btStep(); nmUpdate(t);
+  btUpdate(t); btStep(); nmUpdate(t); aqUpdate(t); t3Update(t);
   if (st.mode === 'walk') {
     if (glide) {
       // a leg of a corridor walk keeps a steady pace and turns to face the way early; a single glide eases in and out
@@ -4652,11 +5165,11 @@ function loop(t) {
     scene.fog.near = Math.max(3500, cd * .9); scene.fog.far = Math.max(32000, cd * 3.2);
     if (st.sunOn) sunFollow();
     if (st.sunOn && shadowDirty) { if (castDirty) shadowFlags(); renderer.shadowMap.needsUpdate = true; shadowDirty = false; }
-    syncDock(); renderer.render(scene, cam); placeLabels(); hud();
+    mapLayers(); syncDock(); renderer.render(scene, cam); placeLabels(); hud();
   }
 }
 
-YF.onLang(() => { sunUI(); applyLayout(); drawHeader(); placeFlatLabels(); setHint(); setPanel(!$('app').classList.contains('collapsed')); hud(); dockKey = ''; dirty = true; });
+YF.onLang(() => { sunUI(); applyLayout(); mapUI(); credits(); drawHeader(); placeFlatLabels(); setHint(); setPanel(!$('app').classList.contains('collapsed')); hud(); dockKey = ''; dirty = true; });
 YF.onPoi(() => { updateLabelVisibility(); dirty = true; });
 YF.onEst(() => { updateLabelVisibility(); dirty = true; });
 YF.onSite(() => { siteGroup.visible = YF.siteOn; updateLabelVisibility(); dirty = true; });
@@ -4876,6 +5389,7 @@ let shadowDirty = true, castDirty = true;
 function shadowFlags() {
   scene.traverse(o => {
     if (!o.isMesh) return;
+    if (o.userData.noShadow) { o.castShadow = o.receiveShadow = false; return; }
     const m = o.material, lam = m && m.isMeshLambertMaterial && !m.transparent, terr = o === farMesh || o === nearMesh || o === wideMesh;
     o.castShadow = (lam && o !== sea) || m === CASTER; o.receiveShadow = lam && o !== sea;
   });
@@ -4885,6 +5399,7 @@ function shadowFlags() {
 scene.background = HORIZON.clone();
 const NIGHT_FOG = new THREE.Color('#1d2a35'), NIGHT_SKY = new THREE.Color(.17, .22, .33);
 function skyLight(day) {
+  t3SetLight(.32 + .68 * day);
   skyMat.color.setRGB(1, 1, 1).lerp(NIGHT_SKY, 1 - day);
   scene.fog.color.copy(HORIZON).lerp(NIGHT_FOG, 1 - day); scene.background.copy(scene.fog.color);
 }
@@ -5130,7 +5645,7 @@ resize();
 $('loading').hidden = true;
 requestAnimationFrame(loop);
 setTimeout(loadWide, 1200);
-window.__tour = { redraw: () => { dirty = true; updateCompassMarker(); }, corridorRoute, get route() { return route; }, get glide() { return glide; }, stopFor, WIDE, WIDE_L, loadWide, sunAt, sunRows, setSunOn, setSunDay, updateSun, SUN, horizon, renderer, st, cs, goStop, setLayout, setFlat, setFloor, sightFrom, summarise, W2, PL2, winRows, SIGHT: () => SIGHT, SEGS: () => SEGS, cam, controls, get flat() { return FLAT.id; }, get floor() { return FLOOR; }, get FL() { return FL; }, est, FLATS, get TY() { return TY; }, applyFlat, genericType, keys, applyWalkCam, walkable, get FDOORS() { return FDOORS; }, doorFlatAt };
+window.__tour = { redraw: () => { dirty = true; updateCompassMarker(); }, MAP, T3, AQ, setMap, t3Test, aqCovers, t3Covers, corridorRoute, get route() { return route; }, get glide() { return glide; }, stopFor, WIDE, WIDE_L, loadWide, sunAt, sunRows, setSunOn, setSunDay, updateSun, SUN, horizon, renderer, st, cs, goStop, setLayout, setFlat, setFloor, sightFrom, summarise, W2, PL2, winRows, SIGHT: () => SIGHT, SEGS: () => SEGS, cam, controls, get flat() { return FLAT.id; }, get floor() { return FLOOR; }, get FL() { return FL; }, est, FLATS, get TY() { return TY; }, applyFlat, genericType, keys, applyWalkCam, walkable, get FDOORS() { return FDOORS; }, doorFlatAt };
 })();
 </script>
 

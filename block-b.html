@@ -1074,7 +1074,7 @@ window.YF = (() => {
   return {
     get lang() { return lang; }, get poiOn() { return poiOn; }, get siteOn() { return siteOn; }, get roadsOn() { return roadsOn; }, get bldgOn() { return bldgOn; }, get estOn() { return estOn; }, isEst, poiShown,
     t, dir16, POIS, CATS, SITE, poiName, buildSite, onSite: f => siteFns.push(f), onRoads: f => roadFns.push(f), onBldg: f => bldgFns.push(f), onEst: f => estFns.push(f),
-    ROADS, roadName, surfaceH, makeRoads, makeBuildings, makeEstate, siteClamp, keyPlan, towerSegments, FLATKEY, BLOCKS, floorZ, DECK,
+    ROADS, roadName, surfaceH, makeRoads, makeBuildings, makeEstate, siteClamp, SITE, keyPlan, towerSegments, FLATKEY, BLOCKS, floorZ, DECK,
     PLAN, flatFrame, toWorld, TYPICAL, FLAT_NOS, corridorGrid, onCorridor,
     onLang: f => langFns.push(f), onPoi: f => poiFns.push(f),
     onPick: f => { pickFn = f; poiList(); }
