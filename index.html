@@ -355,7 +355,7 @@ svg.sscale { height: 11px; margin-top: 3px; }
       </div>
       <div class="grp step" role="group" id="dFloorGrp" aria-label="Floor">
         <button type="button" id="dDn" class="sq" aria-label="One floor down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg></button>
-        <div class="fl" id="dFl" aria-live="polite"><b>36/F</b><small></small></div>
+        <div class="fl" id="dFl" aria-live="polite"><b>39/F</b><small></small></div>
         <button type="button" id="dUp" class="sq" aria-label="One floor up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>
       </div>
       <div class="grp" role="group" id="dFlatGrp" aria-label="Flat">
@@ -383,7 +383,7 @@ svg.sscale { height: 11px; margin-top: 3px; }
     <nav class="site" aria-label="Ying Fai Court pages" data-zh-aria="影輝苑頁面"><a href="index.html" aria-current="page" data-zh="單位導覽&lt;small&gt;A、B座每個單位&lt;/small&gt;">Flat tour<small>Every flat in Blocks A & B</small></a><a href="block-a.html" data-zh="A座景觀&lt;small&gt;2、3室，所有樓層&lt;/small&gt;">Block A views<small>Flats 2 & 3, every floor</small></a><a href="block-b.html" data-zh="B座景觀&lt;small&gt;9、10室，所有樓層&lt;/small&gt;">Block B views<small>Flats 9 & 10, every floor</small></a></nav>
 
     <div>
-      <div class="eyebrow" id="eyebrow">Ying Fai Court · Block A · 36/F</div>
+      <div class="eyebrow" id="eyebrow">Ying Fai Court · Block A · 39/F</div>
       <h1 id="ttl">Flat 2 walk-through</h1>
       <p class="sub" id="sub"></p>
     </div>
@@ -395,8 +395,8 @@ svg.sscale { height: 11px; margin-top: 3px; }
         <label class="t" for="floorIn" data-zh="樓層">Floor</label>
         <div class="mpd" id="mpd"></div>
       </div>
-      <div class="floorline"><div class="floorval" id="floorVal">36<small>/F</small></div></div>
-      <input type="range" id="floorIn" min="2" max="39" step="1" value="36">
+      <div class="floorline"><div class="floorval" id="floorVal">39<small>/F</small></div></div>
+      <input type="range" id="floorIn" min="2" max="39" step="1" value="39">
     </div>
 
     <div class="ctl">
@@ -1518,7 +1518,7 @@ for (const blk of ['A', 'B']) for (const no of YF.FLAT_NOS) {
   FLATS[id] = { id, type: id, block: blk, no, F0, F1, finTop: 0, generic: true, frame: YF.flatFrame(blk, no) };
 }
 for (const f of Object.values(FLATS)) if (!f.frame) f.frame = { O: [f.ox - 8.115, f.oy], ex: [1, 0], ey: [0, f.sy], rot: 0 };
-let FLAT = FLATS.A2, FLOOR = 36, FL = 0, EYE_H = 0, FR = FLAT.frame;
+let FLAT = FLATS.A2, FLOOR = 39, FL = 0, EYE_H = 0, FR = FLAT.frame;
 const floorLevel = F => 57.55 + (F - 2) * 2.75;
 // plan mm -> world metres (x east, y north) for the flat on show, and back. Each flat has its own frame: flats 2 and 9 are
 // X east and Y south, flats 3 and 10 X east and Y north, and the flats in the diagonal wings are turned through 45°
@@ -2478,7 +2478,7 @@ function setFlatData(id, F) {
   ({ pieces: PIECES, floors: FLOORS, layouts: LAYOUTS, keys: LAYOUT_KEYS, stops: STOPDEF, winNames: WIN_NAMES, furnAll: FURN_ALL, furnCommon: FURN_COMMON } = TY);
   FIN = TY.fin && finHere() ? TY.fin : null;
 }
-setFlatData('A2', 36);
+setFlatData('A2', 39);
 { const m = /^#([AB]\d{1,2})-(\d{1,2})$/.exec(location.hash || ''); if (m && FLATS[m[1]]) setFlatData(m[1], +m[2]); }
 
 // ---------------- language ----------------
