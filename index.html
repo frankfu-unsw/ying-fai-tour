@@ -3137,7 +3137,7 @@ const CSDI_KEY = '';
 const MAP = { style: 'simple', key: '' };
 // the 3D model once there's a key for the site, the aerial photos until then (a visitor's own choice is kept)
 MAP.style = CSDI_KEY ? '3d' : 'aerial';
-try { MAP.style = localStorage.getItem('yf-map') || MAP.style; MAP.key = localStorage.getItem('yf-csdi-key') || ''; } catch (e) {}
+try { const c = localStorage.getItem('yf-map'); if (c) { MAP.style = c; MAP.chosen = true; } MAP.key = localStorage.getItem('yf-csdi-key') || ''; } catch (e) {}
 if (!/^(simple|aerial|3d)$/.test(MAP.style)) MAP.style = 'simple';
 const csdiKey = () => MAP.key || CSDI_KEY;
 // the shared bits: web-mercator tiles in the local frame, the camera's frustum and its pixels per metre at 1 m
@@ -3563,9 +3563,14 @@ function mapLayers() {
 
 // ---- the map control in the panel, the credit line on the view, and a test hook ----
 const MAP_FAIL = {};
-function mapFailed(which) { if (MAP_FAIL[which]) return; MAP_FAIL[which] = true; mapUI(); credits(); }
+function mapFailed(which) {
+  if (MAP_FAIL[which]) return; MAP_FAIL[which] = true;
+  // where outside map data is blocked, a visitor who didn't pick the photos just gets the drawn map
+  if (which === 'aerial' && MAP.style === 'aerial' && !MAP.chosen) MAP.style = 'simple';
+  mapLayersKey = ''; mapUI(); credits();
+}
 function setMap(style) {
-  MAP.style = style; try { localStorage.setItem('yf-map', style); } catch (e) {}
+  MAP.style = style; MAP.chosen = true; try { localStorage.setItem('yf-map', style); } catch (e) {}
   if (style === '3d') t3Start();
   aqNeed = T3.need = true; aqView = T3.view = ''; mapLayersKey = ''; mapLayers(); mapUI(); credits(); dirty = true;
 }
