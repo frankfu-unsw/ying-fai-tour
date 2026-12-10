@@ -2621,18 +2621,20 @@ function ktxTexture(buf) {
   return ktxInit().then(() => new Promise((res, rej) => {
     const id = ++KTX.id, F = ktxFormat(); KTX.cb.set(id, d => {
       if (d.err) return rej(new Error(d.err));
+      try {
       const m0 = d.mips[0];
       const tex = F.raw ? new THREE.DataTexture(m0.data, m0.width, m0.height, THREE.RGBAFormat) : new THREE.CompressedTexture(d.mips, m0.width, m0.height, F.f, THREE.UnsignedByteType);
       tex.minFilter = d.mips.length > 1 && !F.raw ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
-      tex.generateMipmaps = false; tex.flipY = false; tex.anisotropy = 4; tex.needsUpdate = true; tex.userData.bytes = d.mips.reduce((a, m) => a + m.data.byteLength, 0);
+      tex.generateMipmaps = false; tex.flipY = false; tex.anisotropy = 4; tex.needsUpdate = true; tex.bytesUsed = d.mips.reduce((a, m) => a + m.data.byteLength, 0);
       res(tex);
+      } catch (e) { rej(e); }
     });
     const w = KTX.workers[KTX.next++ % KTX.workers.length]; w.postMessage({ id, buf, fmt: F.t, mips: true }, [buf]);
   }));
 }
 function imgTexture(buf, mime) {
   return createImageBitmap(new Blob([buf], { type: mime || 'image/jpeg' }), { imageOrientation: 'none' }).then(bmp => {
-    const tex = new THREE.Texture(bmp); tex.flipY = false; tex.needsUpdate = true; tex.anisotropy = 4; tex.userData.bytes = bmp.width * bmp.height * 4; return tex;
+    const tex = new THREE.Texture(bmp); tex.flipY = false; tex.needsUpdate = true; tex.anisotropy = 4; tex.bytesUsed = bmp.width * bmp.height * 4; return tex;
   });
 }
 // ---- b3dm and glb content ----
@@ -2708,7 +2710,7 @@ async function t3Content(t, buf) {
     const mt = pr.material !== undefined ? J.materials[pr.material] : null, pbr = mt && mt.pbrMetallicRoughness, bt = pbr && pbr.baseColorTexture;
     const mat = siteCut(new THREE.MeshBasicMaterial({ color: new THREE.Color(T3.light, T3.light, T3.light), side: mt && mt.doubleSided ? THREE.DoubleSide : THREE.FrontSide }), false);
     if (pbr && pbr.baseColorFactor && !bt) mat.userData.base = pbr.baseColorFactor;
-    if (bt) { const tex = await texFor(bt.index); if (tex) { mat.map = tex; bytes += tex.userData.bytes || 0; } }
+    if (bt) { const tex = await texFor(bt.index); if (tex) { mat.map = tex; bytes += tex.bytesUsed || 0; } }
     T3.mats.add(mat);
     const mesh = new THREE.Mesh(geo, mat); mesh.matrixAutoUpdate = false; mesh.userData.noShadow = true; grp.add(mesh);
   }
