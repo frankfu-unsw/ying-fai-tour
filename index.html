@@ -3258,6 +3258,7 @@ function aqUpdate(now) {
     if (t.state === 'ready') draw.push(t);
   };
   AQ_ROOTS.forEach(visit);
+  { const seen = AQ_ROOTS.filter(t => t.seen === aqTick); aqRootsOk = seen.some(t => t.state === 'ready') && seen.every(t => t.state === 'ready' || t.state === 'failed'); }
   for (const t of AQ.values()) if (t.mesh) t.mesh.visible = false;
   for (const t of draw) t.mesh.visible = true;
   const sig = draw.map(t => t.k).join(); if (sig !== aqDrawn) { aqDrawn = sig; dirty = true; }
@@ -3271,7 +3272,8 @@ function aqUpdate(now) {
   if (aqFails > 6 && !aqOk) mapFailed('aerial');
 }
 // the photo tiles cover the whole view once the zoom-10 ones are in
-const aqCovers = () => AQ_ROOTS.some(t => t.state === 'ready') && AQ_ROOTS.every(t => t.state === 'ready' || t.state === 'failed' || aqAllSea(t));
+let aqRootsOk = false;
+const aqCovers = () => aqRootsOk;
 
 // ---- the Lands Department's 3D model ----
 // A small Cesium 3D Tiles reader: tileset JSON (with external tilesets), boxes, regions and spheres, ADD and REPLACE
