@@ -2551,7 +2551,9 @@ function t3Bound(bv, M) {
   } else if (bv.region) {
     const [w, s, e, n, h0, h1] = bv.region, d = 180 / Math.PI;
     const lo = (w + e) / 2 * d, la = (s + n) / 2 * d, ctr = llhToEcef(lo, la, (h0 + h1) / 2);
-    const corner = llhToEcef(w * d, s * d, h0); r = ctr.distanceTo(corner); ecefToLocal(ctr.x, ctr.y, ctr.z, o);
+    const corner = llhToEcef(w * d, s * d, h0); r = ctr.distanceTo(corner);
+    if (T3.test) ctr.applyMatrix4(T3.test.M);   // a test set moved to the estate: its regions move with it
+    ecefToLocal(ctr.x, ctr.y, ctr.z, o);
   } else if (bv.sphere) {
     const s = bv.sphere, ctr = new THREE.Vector3(s[0], s[1], s[2]).applyMatrix4(M), e = M.elements;
     r = s[3] * Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])); ecefToLocal(ctr.x, ctr.y, ctr.z, o);
