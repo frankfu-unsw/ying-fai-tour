@@ -3286,7 +3286,9 @@ const aqCovers = () => aqRootsOk;
 // else, with ellipsoidal heights turned into mPD.
 const T3_URL = 'https://data.map.gov.hk/api/3d-data/meshmodel/WGS84/tileset.json';
 const T3_SSE = 18, T3_PAR = 8, T3_KEEP = 300, T3_FAR = 42000;
-let T3_DATUM = 2.4;   // mPD = WGS84 ellipsoidal height + this
+// The model's heights come out as mPD already: its sea sits at about +1 to +1.7 (mean sea level is about +1.3 mPD),
+// and Duckling Hill's top at 159.5 (153 m spot height, plus the trees on it)
+let T3_DATUM = 0;   // mPD = the model's height + this
 const t3Grp = new THREE.Group(); t3Grp.visible = false; scene.add(t3Grp);
 const T3 = { root: null, state: 'idle', busy: 0, tick: 0, need: true, last: 0, loaded: 0, fails: 0, err: '', light: 1, mats: new Set(), view: '', drawn: '', test: null };
 const WGS_A = 6378137, WGS_B = 6356752.314245, WGS_E2 = 6.69437999014e-3, WGS_EP2 = (WGS_A * WGS_A - WGS_B * WGS_B) / (WGS_B * WGS_B);
