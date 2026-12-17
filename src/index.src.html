@@ -2799,6 +2799,9 @@ let mapLayersKey = '';
 function mapLayers() {
   const aerial = MAP.style === 'aerial' && aqCovers(), real = MAP.style === '3d' && t3Covers(), key = aerial + '/' + real;
   farMesh.visible = !aerial && !real; wideMesh.visible = !aerial && !real && !!WIDE.z;
+  // the model has water only along the shores, at about mean sea level: the sea is raised to meet it and darkened to
+  // look like the photos' water
+  const seaY = real ? 1.5 : 0; if (sea.position.y !== seaY) { sea.position.y = seaY; sea.material.color.setHex(real ? 0x2a4d5e : 0x3d7ea3); }
   nearMesh.visible = !aerial; nearMesh.material = real ? siteMat : terrMat;
   if (aerial || real) roadGroup.visible = false;
   if (real) { wideRoadGrp.visible = false; blds.group.visible = false; btGrp.visible = false; }
