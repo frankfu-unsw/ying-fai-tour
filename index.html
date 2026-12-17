@@ -4740,6 +4740,18 @@ function walkable(x, y) {
 }
 const keys = new Set();
 let keyFast = false, touchFast = false;
+// Keys go by where they are on the keyboard (e.code), so W A S D work on any layout and with a Chinese input method on
+// (which reports letters as 'Process'). Of two opposite keys held at once the one pressed last wins, so a key whose
+// release went missing (focus moving away mid-press, or Cmd held on a Mac) can't cancel out its opposite.
+const KEY_OF = { KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', KeyQ: 'q', KeyE: 'e', ArrowUp: 'arrowup', ArrowDown: 'arrowdown', ArrowLeft: 'arrowleft', ArrowRight: 'arrowright', Equal: '=', NumpadAdd: '+', Minus: '-', NumpadSubtract: '-' };
+const keyName = e => KEY_OF[e.code] || (e.key || '').toLowerCase();
+const keyAt = {}; let keySeq = 0;
+function keyDown(k) { if (!keys.has(k)) keyAt[k] = ++keySeq; keys.add(k); }
+// -1, 0 or 1 along one axis, from the keys for each way
+function keyAxis(neg, pos) {
+  const last = ks => Math.max(0, ...ks.filter(k => keys.has(k)).map(k => keyAt[k] || 1)), n = last(neg), p = last(pos);
+  return p > n ? 1 : n > p ? -1 : 0;
+}
 // ---------------- on-screen keys for touch screens ----------------
 // Inside the flat and in the area view on a touch screen, W A S D keycaps sit halfway down the left side: hold one to walk
 // or fly as with the keyboard, while another finger drags to look round or steer (and in the area view pinches to zoom).
@@ -4757,7 +4769,7 @@ for (const b of $('tkeys').querySelectorAll('.tk')) {
     e.preventDefault(); e.stopPropagation();
     if (b === $('tkShift')) { touchFast = !touchFast; b.setAttribute('aria-pressed', String(touchFast)); return; }
     b._pid = e.pointerId; try { b.setPointerCapture(e.pointerId); } catch (err) {}
-    keys.add(b.dataset.k); b.classList.add('on'); dirty = true;
+    keyDown(b.dataset.k); b.classList.add('on'); dirty = true;
   });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, e => { if (b._pid === e.pointerId) tkRelease(b); });
   // no focus change, double-tap zoom or long-press menu from the keys
@@ -4775,14 +4787,19 @@ function syncTouchKeys(mode) {
 }
 stage.addEventListener('keydown', e => {
   if (e.key === 'PageUp' || e.key === 'PageDown') { e.preventDefault(); setFloor(FLOOR + (e.key === 'PageUp' ? 1 : -1)); return; }
-  const k = e.key.toLowerCase(), area = st.mode === 'doll' && inArea();
+  if (e.ctrlKey || e.metaKey || e.altKey) return;   // shortcuts, not moves
+  const k = keyName(e), area = st.mode === 'doll' && inArea();
   keyFast = e.shiftKey;
   // inside: walk and turn; in the area view also turn with Q/E and zoom with + and -
   if ((['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k) && (st.mode === 'walk' || area))
-    || (area && ['q', 'e', '+', '=', '-', '_'].includes(k))) { keys.add(k); e.preventDefault(); }
+    || (area && ['q', 'e', '+', '=', '-', '_'].includes(k))) { keyDown(k); e.preventDefault(); }
 });
-stage.addEventListener('keyup', e => { keys.delete(e.key.toLowerCase()); keyFast = e.shiftKey; });
+// a key is let go wherever the release lands, and all of them when the page loses focus or Cmd comes up (a Mac sends no
+// release for keys pressed while Cmd is down)
+addEventListener('keyup', e => { keys.delete(keyName(e)); keys.delete((e.key || '').toLowerCase()); if (e.key === 'Meta') keys.clear(); keyFast = e.shiftKey; }, true);
 stage.addEventListener('blur', () => keys.clear());
+addEventListener('blur', () => keys.clear());
+document.addEventListener('visibilitychange', () => { if (document.hidden) keys.clear(); });
 
 // ---------------- panel ----------------
 function drawStops() {
@@ -5120,11 +5137,7 @@ function loop(t) {
       applyWalkCam(); dirty = true; updateCompassMarker();
     }
     if (keys.size) {
-      let fwd = 0, side = 0, turn = 0;
-      if (keys.has('w') || keys.has('arrowup')) fwd += 1;
-      if (keys.has('s') || keys.has('arrowdown')) fwd -= 1;
-      if (keys.has('a')) side -= 1; if (keys.has('d')) side += 1;
-      if (keys.has('arrowleft')) turn -= 1; if (keys.has('arrowright')) turn += 1;
+      const fwd = keyAxis(['s', 'arrowdown'], ['w', 'arrowup']), side = keyAxis(['a'], ['d']), turn = keyAxis(['arrowleft'], ['arrowright']);
       cs.yaw += turn * 75 * dt;
       const a = cs.yaw * Math.PI / 180, sp = 1.5 * dt * (keyFast || touchFast ? 2 : 1);   // Shift walks twice as fast
       const nx = cs.x + (Math.sin(a) * fwd + Math.cos(a) * side) * sp, ny = cs.y + (Math.cos(a) * fwd - Math.sin(a) * side) * sp;
@@ -5149,9 +5162,8 @@ function loop(t) {
   // A/D sideways, Q/E or the left and right arrows turn round the point you're looking at, + and - zoom. Speed scales
   // with how far out you are, and Shift goes three times as fast.
   if (keys.size && st.mode === 'doll' && inArea() && !dollGlide && !dive) {
-    const has = (...k) => k.some(x => keys.has(x));
-    const fwd = (has('w', 'arrowup') ? 1 : 0) - (has('s', 'arrowdown') ? 1 : 0), side = (has('d') ? 1 : 0) - (has('a') ? 1 : 0);
-    const turn = (has('e', 'arrowright') ? 1 : 0) - (has('q', 'arrowleft') ? 1 : 0), zoom = (has('-', '_') ? 1 : 0) - (has('+', '=') ? 1 : 0);
+    const fwd = keyAxis(['s', 'arrowdown'], ['w', 'arrowup']), side = keyAxis(['a'], ['d']);
+    const turn = keyAxis(['q', 'arrowleft'], ['e', 'arrowright']), zoom = keyAxis(['+', '='], ['-', '_']);
     const off = cam.position.clone().sub(controls.target), dist = off.length(), boost = keyFast || touchFast ? 3 : 1;
     if (turn) off.applyAxisAngle(new THREE.Vector3(0, 1, 0), -turn * 70 * Math.PI / 180 * dt);
     if (zoom) off.setLength(Math.min(controls.maxDistance, Math.max(AREA_DIST + 5, dist * Math.exp(zoom * 1.3 * dt * boost))));
