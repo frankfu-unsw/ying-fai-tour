@@ -2805,10 +2805,12 @@ let mapLayersKey = '';
 // run after the roads and buildings have set themselves for the frame
 function mapLayers() {
   const aerial = MAP.style === 'aerial' && aqCovers(), real = MAP.style === '3d' && t3Covers(), key = aerial + '/' + real;
-  farMesh.visible = !aerial && !real; wideMesh.visible = !aerial && !real && !!WIDE.z;
-  // the model has water only along the shores, at about mean sea level: the sea is raised to meet it and darkened to
-  // look like the photos' water
-  const seaY = real ? 1.5 : 0;
+  // the model stops at the boundary: beyond it (Shenzhen) the drawn map shows, dropped well below the model so it never
+  // pokes through where the two overlap
+  farMesh.visible = !aerial && !real; wideMesh.visible = !aerial && !!WIDE.z; wideMesh.position.y = real ? -40 : 0;
+  // the model has water only along the shores, a little above mean sea level: the sea is raised over it (it shows
+  // lighter and patchy) and darkened to look like the photos' water
+  const seaY = real ? 2.3 : 0;
   if (sea.position.y !== seaY) {
     sea.position.y = seaY; sea.material.color.setHex(real ? 0x1f4258 : 0x3d7ea3);
     HORIZON.set(real ? '#c4d6e2' : '#dbe6ea'); paintSky(HORIZON, real ? '#4f88c4' : '#8fb3cf', real ? .45 : .6); skyLight(skyDay);
