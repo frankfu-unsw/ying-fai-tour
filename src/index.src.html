@@ -2763,7 +2763,10 @@ function t3Update(now) {
     if (t.state === 'idle' && !t.ext) want.push([t, sse]);
     if (refine && t.kids.length) {
       if (t.refine === 'ADD') { if (t.state === 'ready') draw.push(t); t.kids.forEach(visit); return; }
-      for (const k of t.kids) if (k.state === 'idle' && t3InView(k)) want.push([k, t3Sse(k)]);
+      // ask for what the children need to take over: their content, or, for an empty child (often just a link to
+      // another tileset), its own children's
+      const ask = (k, d) => { if (!t3InView(k)) return; k.seen = T3.tick; if (k.state === 'idle') want.push([k, t3Sse(k)]); else if (k.state === 'none' && d < 3) k.kids.forEach(c => ask(c, d + 1)); };
+      t.kids.forEach(k => ask(k, 0));
       if (t.kids.every(k => t3Ready(k, 0))) { t.kids.forEach(visit); return; }
     }
     if (t.state === 'ready') draw.push(t);
