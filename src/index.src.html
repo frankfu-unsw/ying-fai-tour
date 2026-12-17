@@ -1876,7 +1876,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.localClippingEnabled = true;
 const scene = new THREE.Scene();
 const HORIZON = new THREE.Color('#dbe6ea');
-scene.background = HORIZON;
+scene.background = HORIZON.clone();
 scene.fog = new THREE.Fog(HORIZON, 3500, 32000);
 const cam = new THREE.PerspectiveCamera(70, 1, 0.05, 150000);
 const hemi = new THREE.HemisphereLight(0xffffff, 0xa59a88, 0.72), amb = new THREE.AmbientLight(0xffffff, 0.22); scene.add(hemi, amb);
@@ -1884,13 +1884,16 @@ const sun = new THREE.DirectionalLight(0xfff3e0, 0.5); sun.position.copy(P(400, 
 
 // sky dome
 const skyMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false });
-(() => {
-  const g = new THREE.SphereGeometry(40000, 32, 16), col = [], top = new THREE.Color('#8fb3cf');
-  const pos = g.attributes.position;
-  for (let i = 0; i < pos.count; i++) { const t = Math.max(0, pos.getY(i) / 40000); const c = HORIZON.clone().lerp(top, Math.pow(t, .6)); col.push(c.r, c.g, c.b); }
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  scene.add(new THREE.Mesh(g, skyMat));
-})();
+const skyGeo = new THREE.SphereGeometry(40000, 32, 16);
+// the sky from the horizon up: hazy for the drawn map, clearer and bluer with the 3D model, where the view runs out to
+// the open sea
+function paintSky(horizon, top, k) {
+  const pos = skyGeo.attributes.position, col = [], h = new THREE.Color(horizon), tp = new THREE.Color(top);
+  for (let i = 0; i < pos.count; i++) { const t = Math.max(0, pos.getY(i) / 40000); const c = h.clone().lerp(tp, Math.pow(t, k)); col.push(c.r, c.g, c.b); }
+  skyGeo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+}
+paintSky('#dbe6ea', '#8fb3cf', .6);
+scene.add(new THREE.Mesh(skyGeo, skyMat));
 const sea = new THREE.Mesh(new THREE.PlaneGeometry(300000, 300000), new THREE.MeshLambertMaterial({ color: 0x3d7ea3 }));
 sea.rotation.x = -Math.PI / 2; scene.add(sea);
 
@@ -2524,7 +2527,7 @@ const aqCovers = () => aqRootsOk;
 // coordinates to the page's frame through latitude and longitude, so the model sits on the same flat frame as everything
 // else, with ellipsoidal heights turned into mPD.
 const T3_URL = 'https://data.map.gov.hk/api/3d-data/meshmodel/WGS84/tileset.json';
-const T3_SSE = 18, T3_PAR = 8, T3_KEEP = 300, T3_FAR = 42000;
+const T3_SSE = 14, T3_PAR = 8, T3_KEEP = 380, T3_FAR = 60000;
 // The model's heights come out as mPD already: its sea sits at about +1 to +1.7 (mean sea level is about +1.3 mPD),
 // and Duckling Hill's top at 159.5 (153 m spot height, plus the trees on it)
 let T3_DATUM = 0;   // mPD = the model's height + this
@@ -2801,7 +2804,11 @@ function mapLayers() {
   farMesh.visible = !aerial && !real; wideMesh.visible = !aerial && !real && !!WIDE.z;
   // the model has water only along the shores, at about mean sea level: the sea is raised to meet it and darkened to
   // look like the photos' water
-  const seaY = real ? 1.5 : 0; if (sea.position.y !== seaY) { sea.position.y = seaY; sea.material.color.setHex(real ? 0x2a4d5e : 0x3d7ea3); }
+  const seaY = real ? 1.5 : 0;
+  if (sea.position.y !== seaY) {
+    sea.position.y = seaY; sea.material.color.setHex(real ? 0x1f4258 : 0x3d7ea3);
+    HORIZON.set(real ? '#c4d6e2' : '#dbe6ea'); paintSky(HORIZON, real ? '#4f88c4' : '#8fb3cf', real ? .45 : .6); skyLight(skyDay);
+  }
   nearMesh.visible = !aerial; nearMesh.material = real ? siteMat : terrMat;
   if (aerial || real) roadGroup.visible = false;
   if (real) { wideRoadGrp.visible = false; blds.group.visible = false; btGrp.visible = false; }
@@ -4434,7 +4441,9 @@ function loop(t) {
     const wt = wideTier(), cd = wt ? camDist() : 0;
     const a = showPlaces() + '/' + inArea() + '/' + wt + '/' + (cd > 22000 ? 1 : cd > 7000 ? 2 : 3); if (a !== lastArea) { const wasArea = lastArea.split('/')[1]; lastArea = a; updateLabelVisibility(); if (st.sunOn) updateSun(); if (wasArea !== String(inArea())) { setHint(); if (!inArea()) keys.clear(); } }
     buildWideRoads(); WR_PX.value = 2 * Math.tan(cam.fov * Math.PI / 360) / Math.max(1, canvas.clientHeight);
-    scene.fog.near = Math.max(3500, cd * .9); scene.fog.far = Math.max(32000, cd * 3.2);
+    // with the 3D model the air is clear: the open sea and the far islands stay sharp out to the horizon
+    if (MAP.style === '3d' && t3Covers()) { scene.fog.near = Math.max(20000, cd * .9); scene.fog.far = Math.max(140000, cd * 3.2); }
+    else { scene.fog.near = Math.max(3500, cd * .9); scene.fog.far = Math.max(32000, cd * 3.2); }
     if (st.sunOn) sunFollow();
     if (st.sunOn && shadowDirty) { if (castDirty) shadowFlags(); renderer.shadowMap.needsUpdate = true; shadowDirty = false; }
     mapLayers(); syncDock(); renderer.render(scene, cam); placeLabels(); hud();
@@ -4670,8 +4679,9 @@ function shadowFlags() {
 // the sky and the light dim through dusk to night
 scene.background = HORIZON.clone();
 const NIGHT_FOG = new THREE.Color('#1d2a35'), NIGHT_SKY = new THREE.Color(.17, .22, .33);
+let skyDay = 1;
 function skyLight(day) {
-  t3SetLight(.32 + .68 * day);
+  skyDay = day; t3SetLight(.32 + .68 * day);
   skyMat.color.setRGB(1, 1, 1).lerp(NIGHT_SKY, 1 - day);
   scene.fog.color.copy(HORIZON).lerp(NIGHT_FOG, 1 - day); scene.background.copy(scene.fog.color);
 }
