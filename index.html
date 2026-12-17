@@ -3343,7 +3343,7 @@ function t3Start() {
   t3Fetch(url).then(r => r.json()).then(j => {
     T3.root = t3Node(j.root, null, url, T3.test ? T3.test.M : new THREE.Matrix4()); T3.root.geRoot = j.geometricError;
     T3.state = 'ready'; T3.need = true; mapUI(); dirty = true;
-  }).catch(e => { T3.state = e.message === 'key' ? 'badkey' : 'failed'; T3.err = e.message; mapUI(); });
+  }).catch(e => { T3.state = e.message === 'key' ? 'badkey' : 'failed'; T3.err = e.message; if (T3.state === 'failed') mapFailed('3d'); mapUI(); });
 }
 // ---- KTX2 textures: transcoded off the main thread by the Basis Universal transcoder, to whatever this GPU takes ----
 const BASIS_PATH = 'https://cdn.jsdelivr.net/npm/three@0.150.0/examples/jsm/libs/basis/';
@@ -3574,7 +3574,7 @@ const MAP_FAIL = {};
 function mapFailed(which) {
   if (MAP_FAIL[which]) return; MAP_FAIL[which] = true;
   // where outside map data is blocked, a visitor who didn't pick the photos just gets the drawn map
-  if (which === 'aerial' && MAP.style === 'aerial' && !MAP.chosen) MAP.style = 'simple';
+  if (MAP.style === which && !MAP.chosen) MAP.style = 'simple';
   mapLayersKey = ''; mapUI(); credits();
 }
 function setMap(style) {
