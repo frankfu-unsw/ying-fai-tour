@@ -2766,6 +2766,10 @@ function t3Update(now) {
     const sse = t3Sse(t), refine = sse > T3_SSE && (t.kids.length || t.ext);
     if (t.ext && !t.extDone) { if (t.state === 'idle') want.push([t, sse]); if (!t.kids.length) return; }
     if (t.state === 'idle' && !t.ext) want.push([t, sse]);
+    // a tile with no content of its own (often just the link to another tileset) is passed straight through to its
+    // children, however coarse it is: they hold what it stands for. Stopping there left holes wherever such a link was
+    // already fine enough for its distance, which out at the far coasts and islands was most of them
+    if (t.state === 'none' && !refine) { t.kids.forEach(visit); return; }
     if (refine && t.kids.length) {
       if (t.refine === 'ADD') { if (t.state === 'ready') draw.push(t); t.kids.forEach(visit); return; }
       // ask for what the children need to take over: their content, or, for an empty child (often just a link to
