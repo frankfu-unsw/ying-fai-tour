@@ -868,9 +868,9 @@ const A_C_FURN = [
   [1920, 2470, 1060, 1780, .42, .52, 'fabric2'],
   [2340, 2470, 370, 740, .52, .84, 'terracotta'],
   [2340, 2470, 1360, 1730, .52, .84, 'sage'],
-  [3550, 4550, 950, 1950, .72, .76, 'oak', 1, 'round'],   // round dining table for four, on a pedestal
-  [4005, 4095, 1405, 1495, .03, .72, 'oak', 0, 'round'],
-  [3800, 4300, 1200, 1700, 0, .03, 'oak', 0, 'round'],
+  [3600, 4500, 1000, 1900, .72, .76, 'oak', 1, 'round'],   // round dining table for four, 0.9 m across, on a pedestal
+  [4010, 4090, 1410, 1490, .03, .72, 'oak', 0, 'round'],
+  [3830, 4270, 1230, 1670, 0, .03, 'oak', 0, 'round'],
   [5080, 5620, 3350, 4525, 0, 2.1, 'white', 1],
   [5620, 5630, 3908, 3968, .9, 1.3, 'steel'],
   [6300, 7670, 2615, 4515, 0, .3, 'oak', 1],
@@ -910,9 +910,9 @@ const A_B_FURN = [
   [90, 470, 705, 1210, .5, .62, 'linen'],
   [0, 50, 60, 1280, .3, 1.05, 'fabric'],
   [0, 350, 2650, 3800, 0, 2.2, 'white', 1],
-  [3700, 4700, 950, 1950, .72, .76, 'oak', 1, 'round'],   // round dining table for four, on a pedestal
-  [4155, 4245, 1405, 1495, .03, .72, 'oak', 0, 'round'],
-  [3950, 4450, 1200, 1700, 0, .03, 'oak', 0, 'round'],
+  [3750, 4650, 1000, 1900, .72, .76, 'oak', 1, 'round'],   // round dining table for four, 0.9 m across, on a pedestal
+  [4160, 4240, 1410, 1490, .03, .72, 'oak', 0, 'round'],
+  [3980, 4420, 1230, 1670, 0, .03, 'oak', 0, 'round'],
   [5970, 7710, 30, 830, .12, .42, 'fabric', 1],
   [5970, 7710, 30, 260, .42, .86, 'fabric'],
   [5970, 6130, 30, 830, .42, .62, 'fabric'],
@@ -960,9 +960,9 @@ const A_A_FURN = [
   [1315, 2130, 2075, 2460, 0, 2.1, 'oak', 1],
   [1692, 1752, 2065, 2075, .9, 1.3, 'steel'],
   [0, 350, 2650, 3800, 0, 2.2, 'white', 1],
-  [3700, 4700, 950, 1950, .72, .76, 'oak', 1, 'round'],   // round dining table for four, on a pedestal
-  [4155, 4245, 1405, 1495, .03, .72, 'oak', 0, 'round'],
-  [3950, 4450, 1200, 1700, 0, .03, 'oak', 0, 'round'],
+  [3750, 4650, 1000, 1900, .72, .76, 'oak', 1, 'round'],   // round dining table for four, 0.9 m across, on a pedestal
+  [4160, 4240, 1410, 1490, .03, .72, 'oak', 0, 'round'],
+  [3980, 4420, 1230, 1670, 0, .03, 'oak', 0, 'round'],
   [5970, 7710, 30, 830, .12, .42, 'fabric', 1],
   [5970, 7710, 30, 260, .42, .86, 'fabric'],
   [5970, 6130, 30, 830, .42, .62, 'fabric'],
@@ -1026,7 +1026,7 @@ const LAYOUTS_A = {
       { id: 'living', name: 'Living & dining', rects: [[2605, 3440, 0, 2600], [3440, 5080, 0, 2440], [5080, 7965, 0, 2525], [0, 2605, 2535, 2600]], at: [5400, 1250], win: 'East, sea', sea: true, only: ['eastN'], role: 'living' },
       KITCHEN_ROOM, BATH_ROOM, FOYER_ROOM
     ],
-    furn: A_A_FURN, chairs: [[4200, 1450, 45], [4200, 1450, 135], [4200, 1450, 225], [4200, 1450, 315]], pend: [4200, 1450],
+    furn: A_A_FURN, chairs: [[4200, 1450, 45, 282], [4200, 1450, 135, 282], [4200, 1450, 225, 282], [4200, 1450, 315, 282]], pend: [4200, 1450],
     stops: ['door', 'hall', 'kitchen', 'bath', 'dining', 'living', 'window', 'master', 'bed3', 'bed4', 'bay', 'doll'],
     over: {
       hall: { text: 'The hall at the end of the foyer. The kitchen door is on your right and the bathroom is straight ahead. The two small bedrooms open off the left, one with a sliding door onto the hall.' },
@@ -1050,7 +1050,7 @@ const LAYOUTS_A = {
       { id: 'living', name: 'Living & dining', rects: [[1950, 3440, 0, 2600], [3440, 5080, 0, 2440], [5080, 7965, 0, 2525], [0, 1950, 2425, 2600]], at: [5400, 1250], win: 'East, sea', sea: true, only: ['eastN'], role: 'living' },
       KITCHEN_ROOM, BATH_ROOM, FOYER_ROOM
     ],
-    furn: A_B_FURN, chairs: [[4200, 1450, 45], [4200, 1450, 135], [4200, 1450, 225], [4200, 1450, 315]], pend: [4200, 1450],
+    furn: A_B_FURN, chairs: [[4200, 1450, 45, 282], [4200, 1450, 135, 282], [4200, 1450, 225, 282], [4200, 1450, 315, 282]], pend: [4200, 1450],
     stops: ['door', 'hall', 'kitchen', 'bath', 'dining', 'living', 'window', 'master', 'bed3', 'bay', 'doll'],
     over: {},
     wins: [...BC_WINS_A, ['Corner bedroom', 'north', 1000, 1375, ['north'], 'bed3'], KITCHEN_ROW]
@@ -1071,7 +1071,7 @@ const LAYOUTS_A = {
       { id: 'living', name: 'Living & dining', rects: [[0, 3440, 0, 2600], [3440, 5080, 0, 2440], [5080, 5800, 0, 2525]], at: [2400, 1400], win: 'North, hillside', only: ['north'], role: 'living' },
       KITCHEN_ROOM, BATH_ROOM, FOYER_ROOM
     ],
-    furn: A_C_FURN, chairs: [[4050, 1450, 45], [4050, 1450, 135], [4050, 1450, 225], [4050, 1450, 315]], pend: [4050, 1450],
+    furn: A_C_FURN, chairs: [[4050, 1450, 45, 282], [4050, 1450, 135, 282], [4050, 1450, 225, 282], [4050, 1450, 315, 282]], pend: [4050, 1450],
     stops: ['door', 'hall', 'kitchen', 'bath', 'dining', 'living', 'master', 'bed3', 'bay', 'doll'],
     over: {
       hall: { text: 'The hall at the end of the foyer. The kitchen door is on your right and the bathroom is straight ahead. The living room opens on the left, with the TV on the west wall.' },
@@ -1219,9 +1219,9 @@ const B_C_FURN = [
   [2340, 2470, 370, 740, .52, .84, 'terracotta'],
   [2340, 2470, 1360, 1730, .52, .84, 'sage'],
   [1500, 2100, 3120, 3765, 0, 1.75, 'steel', 1],
-  [3550, 4550, 950, 1950, .72, .76, 'oak', 1, 'round'],   // round dining table for four, on a pedestal
-  [4005, 4095, 1405, 1495, .03, .72, 'oak', 0, 'round'],
-  [3800, 4300, 1200, 1700, 0, .03, 'oak', 0, 'round'],
+  [3600, 4500, 1000, 1900, .72, .76, 'oak', 1, 'round'],   // round dining table for four, 0.9 m across, on a pedestal
+  [4010, 4090, 1410, 1490, .03, .72, 'oak', 0, 'round'],
+  [3830, 4270, 1230, 1670, 0, .03, 'oak', 0, 'round'],
   [5065, 5600, 3350, 4525, 0, 2.1, 'white', 1],
   [5600, 5610, 3908, 3968, .9, 1.3, 'steel'],
   [6290, 7660, 2560, 4515, 0, .3, 'oak', 1],
@@ -1263,9 +1263,9 @@ const B_B_FURN = [
   [90, 470, 705, 1210, .5, .62, 'linen'],
   [0, 50, 60, 1280, .3, 1.05, 'fabric'],
   [1720, 2330, 3870, 4480, 0, 1.75, 'steel', 1],
-  [3700, 4700, 950, 1950, .72, .76, 'oak', 1, 'round'],   // round dining table for four, on a pedestal
-  [4155, 4245, 1405, 1495, .03, .72, 'oak', 0, 'round'],
-  [3950, 4450, 1200, 1700, 0, .03, 'oak', 0, 'round'],
+  [3750, 4650, 1000, 1900, .72, .76, 'oak', 1, 'round'],   // round dining table for four, 0.9 m across, on a pedestal
+  [4160, 4240, 1410, 1490, .03, .72, 'oak', 0, 'round'],
+  [3980, 4420, 1230, 1670, 0, .03, 'oak', 0, 'round'],
   [5970, 7710, 30, 830, .12, .42, 'fabric', 1],
   [5970, 7710, 30, 260, .42, .86, 'fabric'],
   [5970, 6130, 30, 830, .42, .62, 'fabric'],
@@ -1314,9 +1314,9 @@ const B_A_FURN = [
   [1315, 2130, 2075, 2460, 0, 2.1, 'oak', 1],
   [1692, 1752, 2065, 2075, .9, 1.3, 'steel'],
   [1720, 2330, 3870, 4480, 0, 1.75, 'steel', 1],
-  [3700, 4700, 950, 1950, .72, .76, 'oak', 1, 'round'],   // round dining table for four, on a pedestal
-  [4155, 4245, 1405, 1495, .03, .72, 'oak', 0, 'round'],
-  [3950, 4450, 1200, 1700, 0, .03, 'oak', 0, 'round'],
+  [3750, 4650, 1000, 1900, .72, .76, 'oak', 1, 'round'],   // round dining table for four, 0.9 m across, on a pedestal
+  [4160, 4240, 1410, 1490, .03, .72, 'oak', 0, 'round'],
+  [3980, 4420, 1230, 1670, 0, .03, 'oak', 0, 'round'],
   [5970, 7710, 30, 830, .12, .42, 'fabric', 1],
   [5970, 7710, 30, 260, .42, .86, 'fabric'],
   [5970, 6130, 30, 830, .42, .62, 'fabric'],
@@ -1379,7 +1379,7 @@ const LAYOUTS_B = {
       { id: 'living', name: 'Living & dining', rects: [[0, 1615, 2535, 4200], [1615, 2605, 2535, 3765], [2605, 3425, 0, 3765], [3425, 5065, 0, 2440], [5065, 7965, 0, 2440]], at: [5900, 1500], win: 'East, sea', sea: true, only: ['eastN', 'sideE'], role: 'living' },
       KITCHEN_B, BATH_B
     ],
-    furn: B_A_FURN, chairs: [[4200, 1450, 45], [4200, 1450, 135], [4200, 1450, 225], [4200, 1450, 315]], pend: [4200, 1450],
+    furn: B_A_FURN, chairs: [[4200, 1450, 45, 282], [4200, 1450, 135, 282], [4200, 1450, 225, 282], [4200, 1450, 315, 282]], pend: [4200, 1450],
     stops: ['door', 'kitchen', 'bath', 'dining', 'living', 'window', 'master', 'bed3', 'bed4', 'bay', 'doll'],
     over: {
       door: { text: 'Inside the front door. Tall cabinets line the end wall beside the sliding door of the first small bedroom. The second small bedroom, the kitchen and the dining table are further in, and the living room is at the sea window.' },
@@ -1403,7 +1403,7 @@ const LAYOUTS_B = {
       { id: 'living', name: 'Living & dining', rects: [[0, 1615, 2425, 4200], [1615, 1950, 2425, 3765], [1950, 3425, 0, 3765], [3425, 5065, 0, 2440], [5065, 7965, 0, 2440]], at: [5900, 1500], win: 'East, sea', sea: true, only: ['eastN', 'sideE'], role: 'living' },
       KITCHEN_B, BATH_B
     ],
-    furn: B_B_FURN, chairs: [[4200, 1450, 45], [4200, 1450, 135], [4200, 1450, 225], [4200, 1450, 315]], pend: [4200, 1450],
+    furn: B_B_FURN, chairs: [[4200, 1450, 45, 282], [4200, 1450, 135, 282], [4200, 1450, 225, 282], [4200, 1450, 315, 282]], pend: [4200, 1450],
     stops: ['door', 'kitchen', 'bath', 'dining', 'living', 'window', 'master', 'bed3', 'bay', 'doll'],
     over: {},
     wins: [...BC_WINS_B, ['Corner bedroom', 'two small side windows', 1000, 1000, ['sideW', 'sideW2'], 'bed3'], KITCHEN_ROW_B]
@@ -1424,7 +1424,7 @@ const LAYOUTS_B = {
       { id: 'living', name: 'Living & dining', rects: [[0, 1615, 0, 4200], [1615, 3425, 0, 3765], [3425, 5065, 0, 2440], [5065, 5700, 0, 2475]], at: [2400, 1500], win: 'Two small side windows', only: ['sideW', 'sideW2'], role: 'living' },
       KITCHEN_B, BATH_B
     ],
-    furn: B_C_FURN, chairs: [[4050, 1450, 45], [4050, 1450, 135], [4050, 1450, 225], [4050, 1450, 315]], pend: [4050, 1450],
+    furn: B_C_FURN, chairs: [[4050, 1450, 45, 282], [4050, 1450, 135, 282], [4050, 1450, 225, 282], [4050, 1450, 315, 282]], pend: [4050, 1450],
     stops: ['door', 'kitchen', 'bath', 'dining', 'living', 'master', 'bed3', 'bay', 'doll'],
     over: {
       door: { text: 'Inside the front door. Tall cabinets and the TV run along the end wall, with the sofa facing them, and the fridge stands against the kitchen wall beside you. The dining table is further in, with the three bedroom doors beyond it.' },
@@ -1683,11 +1683,11 @@ function genericType(id) {
       if (across >= 2900) furn.push(pc(at(950, across - 700, 150, 1650), 0, .008, 'rug'));
       keep.push(at(0, across, 0, 1800));
     }
-    // a round table for four, 0.9 m across, with its chairs on the diagonals, as close to the middle of the rest of the room
-    // as fits
+    // a round table for four, 0.8 m across, with its chairs on the diagonals pushed right in, as close to the middle of the
+    // rest of the room as fits
     let best = null;
-    for (let b = 850; b <= Bd - 750; b += 100) for (let a = 750; a <= A - 750; a += 100) {
-      const table = R(a - 450, a + 450, b - 450, b + 450), zone = R(a - 750, a + 750, b - 750, b + 750);
+    for (let b = 700; b <= Bd - 600; b += 100) for (let a = 600; a <= A - 600; a += 100) {
+      const table = R(a - 400, a + 400, b - 400, b + 400), zone = R(a - 600, a + 600, b - 600, b + 600);
       if (!inLiv(zone) || hit(zone, keep)) continue;
       const score = Math.abs(a - A / 2) + Math.abs(b - Math.min(Bd - 1000, Math.max(2900, Bd * .65)));
       if (!best || score < best.score) best = { a, b, table, zone, score };
@@ -1695,9 +1695,9 @@ function genericType(id) {
     if (best) {
       const { a: am, b: tb, table } = best;
       const tc = ctrOf(table).map(Math.round), [tx, ty] = tc;
-      furn.push([tx - 450, tx + 450, ty - 450, ty + 450, .72, .76, 'oak', 1, 'round'], [tx - 40, tx + 40, ty - 40, ty + 40, .03, .72, 'oak', 0, 'round'], [tx - 230, tx + 230, ty - 230, ty + 230, 0, .03, 'oak', 0, 'round']);
+      furn.push([tx - 400, tx + 400, ty - 400, ty + 400, .72, .76, 'oak', 1, 'round'], [tx - 40, tx + 40, ty - 40, ty + 40, .03, .72, 'oak', 0, 'round'], [tx - 200, tx + 200, ty - 200, ty + 200, 0, .03, 'oak', 0, 'round']);
       keep.push(best.zone);
-      for (const ang of [45, 135, 225, 315]) chairs.push([tx, ty, ang, 610]);
+      for (const ang of [45, 135, 225, 315]) chairs.push([tx, ty, ang, 232]);
       pend = tc;
     }
   }
@@ -3498,7 +3498,9 @@ function disc(g, X0, X1, Y0, Y1, z0, z1, m) {
 }
 const piece = (g, f) => (f[8] === 'round' ? disc : box)(g, f[0], f[1], f[2], f[3], f[4], f[5], M[f[6]]);
 // a chair facing a table: [x, y, side] with its back to that side of the table ('N' the low-Y side, 'S', 'W', 'E'), or
-// [table x, table y, angle, distance] round a round table, the angle in plan degrees from the table's centre
+// [table x, table y, angle, distance] round a round table, the angle in plan degrees from the table's centre. Round a
+// round table the chairs are pushed in, nine-tenths of the seat under the top: the distance is the table's radius less
+// 168 mm, which puts the back just outside its edge (on a table this small the seats meet under the middle, out of sight)
 function chair(g, c) {
   let [cx, cy, a, dist] = c;
   if (typeof a === 'string') a = { E: 0, S: 90, W: 180, N: 270 }[a];
