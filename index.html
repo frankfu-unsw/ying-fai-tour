@@ -110,6 +110,8 @@ h2 { font-family: var(--f-display); font-weight: 700; font-size: 22px; line-heig
 .seg.four button { padding: 7px 4px; line-height: 1.15; text-wrap: balance; }
 .seg.four button small { display: block; font-weight: 400; font-size: 11.5px; opacity: .78; margin-top: 2px; }
 .ldesc { margin: 0; font-size: 14px; color: var(--ink-2); }
+.fnote { margin-top: 10px; padding: 8px 10px; background: rgba(196, 110, 79, .09); border-left: 3px solid #c46e4f; font-size: 13px; }
+.fnote button, .fnote a { font: inherit; font-weight: 600; color: inherit; background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
 .keyform { display: flex; gap: 6px; }
 .keyform[hidden] { display: none; }
 .keyform input { flex: 1; min-width: 0; font: 15px/1.2 var(--f-data); padding: 9px 10px; border: 1px solid var(--rule); border-radius: 3px; background: var(--panel); color: var(--ink); }
@@ -416,6 +418,7 @@ svg.sscale { height: 11px; margin-top: 3px; }
         <label class="check"><input type="checkbox" id="trees"> <span data-zh="山上加10米高樹木">10 m of trees on the hills</span></label>
         <label class="check"><input type="checkbox" id="snapChk"> <span data-zh="拉遠時自動飛到周邊景觀">Jump to the area view when zooming out</span></label>
       </div>
+      <p class="ldesc fnote" id="furnNote" hidden></p>
     </div>
 
     <div class="ctl" id="mapCtl">
@@ -3834,7 +3837,7 @@ const capGrp = new THREE.Group(), commonFurn = new THREE.Group(), capCommon = ne
 scene.add(shell, ceilGrp, outside, above, capGrp, commonFurn, capCommon, ceilShadow, shellDoors);
 // per plan: partitions, furniture, and their dollhouse caps
 const LG = {};
-function clearGroup(g) { while (g.children.length) { const c = g.children.pop(); c.traverse(n => { if (n.geometry) n.geometry.dispose(); }); } }
+function clearGroup(g) { while (g.children.length) { const c = g.children.pop(); c.traverse(n => { if (n.geometry && !n.userData.shared) n.geometry.dispose(); }); } }
 const CUT = 1.3;
 const CAP = {
   wall: new THREE.MeshBasicMaterial({ color: 0x2a363d }), part: new THREE.MeshBasicMaterial({ color: 0x66737a }),
@@ -4263,31 +4266,339 @@ const piece = (g, f) => (f[8] === 'round' ? disc : box)(g, f[0], f[1], f[2], f[3
 // round table the chairs are pushed in, nine-tenths of the seat under the top: the distance is the table's radius less
 // 168 mm, which puts the back just outside its edge (on a table this small the seats meet under the middle, out of sight)
 function chair(g, c) {
-  let [cx, cy, a, dist] = c;
-  if (typeof a === 'string') a = { E: 0, S: 90, W: 180, N: 270 }[a];
-  else { const d = dist || 670; cx += Math.cos(a * Math.PI / 180) * d; cy += Math.sin(a * Math.PI / 180) * d; }
   // the chair's own axes: u out from the table, v across; each part is a box turned to match
-  const u = [Math.cos(a * Math.PI / 180), Math.sin(a * Math.PI / 180)], p0 = PW(cx, cy, 0), p1 = PW(cx + u[0] * 1000, cy + u[1] * 1000, 0), yaw = Math.atan2(-(p1.z - p0.z), p1.x - p0.x);
+  const { cx, cy, u, yaw } = chairPose(c);
   for (const [o, lu, lv, z0, z1, m] of [[0, 420, 420, .44, .48, M.charcoal], [0, 60, 60, 0, .44, M.steel], [190, 40, 420, .48, .88, M.charcoal]]) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(lu / 1000, z1 - z0, lv / 1000), m);
     mesh.position.copy(PW(cx + u[0] * o, cy + u[1] * o, FL + (z0 + z1) / 2)); mesh.rotation.y = yaw; g.add(mesh);
   }
 }
-function buildFurniture() {
-  const cut = (g, X0, X1, Y0, Y1, z0, z1, mk) => { if (z0 < CUT && z1 > CUT) box(g, X0, X1, Y0, Y1, CUT - .02, CUT - .001, M[mk]); };
-  for (const f of FURN_ALL) { piece(shell, f); cut(capGrp, ...f); }
-  for (const f of FURN_COMMON) { piece(commonFurn, f); cut(capCommon, ...f); }
-  for (const k of LAYOUT_KEYS) {
-    const L = LAYOUTS[k], g = LG[k].furn, cg = LG[k].capF;
-    for (const f of L.furn) { piece(g, f); cut(cg, ...f); }
-    for (const c of L.chairs) chair(g, c);
-    // pendant over the table
-    if (L.pend) {
-      const [X, Y] = L.pend;
-      const pend = new THREE.Mesh(new THREE.CylinderGeometry(.06, .2, .16, 20), M.charcoal); pend.position.copy(PW(X, Y, FL + 1.9)); g.add(pend);
+// ---------------- trial furniture styles (flat A2 only) ----------------
+// Two ways of making the furniture look better, a floor apart so they can be compared: on 39/F the same pieces
+// hand-built finer ('fine': rounded edges, wood grain and fabric weave, a soft room light for sheen, soft shadows
+// underneath); on 38/F ready-made models ('kit': KayKit Furniture Bits by Kay Lousberg, CC0, recoloured to the flat's
+// palette by tools/models/kaykit_pack.py and stretched onto each piece's footprint). Everywhere else: the plain boxes.
+const FSTYLE_TRIAL = { A2: { 39: 'fine', 38: 'kit' } };
+const furnStyle = () => (FSTYLE_TRIAL[FLAT.id] || {})[FLOOR] || 'plain';
+
+// A layout's furniture rows grouped into pieces: a row drawn on the plan starts one and the rows after it belong to it
+// (a rug is a piece of its own), then what each piece is, from its rows
+function furnPieces(rows) {
+  const out = [];
+  for (const f of rows) {
+    if (f[7] || f[6] === 'rug' || !out.length) out.push({ rows: [f] }); else out[out.length - 1].rows.push(f);
+  }
+  for (const p of out) {
+    const r = p.rows, m = r[0], has = k => r.some(f => f[6] === k);
+    p.main = m;
+    p.X0 = Math.min(...r.map(f => f[0])); p.X1 = Math.max(...r.map(f => f[1]));
+    p.Y0 = Math.min(...r.map(f => f[2])); p.Y1 = Math.max(...r.map(f => f[3]));
+    p.z1 = Math.max(...r.map(f => f[5]));
+    p.kind = r.some(f => f[8] === 'round') ? 'table'
+      : m[6] === 'rug' ? 'rug'
+      : m[6] === 'oak' && m[5] <= .35 && has('linen') ? 'bed'
+      : m[6] === 'fabric' && m[4] >= .1 && m[5] <= .45 ? 'sofa'
+      : has('black') && m[5] <= .5 ? 'tv'
+      : m[6] === 'steel' ? 'appliance'
+      : m[4] >= .6 ? 'desk'
+      : m[5] >= .6 && (m[6] === 'white' || m[6] === 'oak') ? 'cabinet' : 'other';
+  }
+  return out;
+}
+// Which way a piece faces, as a unit step in plan: beds and sofas away from the headboard or back, a TV unit away
+// from the screen on the wall, a cupboard towards its handles; anything else away from the nearest wall behind a long side
+function pieceFacing(p, parts) {
+  const cx = (p.X0 + p.X1) / 2, cy = (p.Y0 + p.Y1) / 2, r = p.rows;
+  const away = f => (f[1] - f[0] < f[3] - f[2]) ? [-Math.sign((f[0] + f[1]) / 2 - cx), 0] : [0, -Math.sign((f[2] + f[3]) / 2 - cy)];
+  let f = null;
+  if (p.kind === 'bed') f = r.find(q => q[6] === 'fabric' && q[5] >= .8);
+  else if (p.kind === 'sofa') f = r.find(q => q[5] >= .8);
+  else if (p.kind === 'tv') f = r.find(q => q[6] === 'black');
+  if (f) return away(f);
+  const h = r.find(q => q !== p.main && q[6] === 'steel');
+  if (h) { const a = away(h); return [-a[0], -a[1]]; }
+  const walls = PIECES.concat(parts).filter(q => q[0] === 'wall' || q[0] === 'part' || q[0] === 'jamb' || q[0] === 'win' || q[0] === 'mull');
+  let best = null;
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const long = dx ? p.Y1 - p.Y0 >= p.X1 - p.X0 : p.X1 - p.X0 > p.Y1 - p.Y0;
+    let gap = 5000;
+    for (const [, X0, X1, Y0, Y1] of walls) {
+      const over = dx ? Math.min(Y1, p.Y1) - Math.max(Y0, p.Y0) : Math.min(X1, p.X1) - Math.max(X0, p.X0);
+      if (over < 100) continue;
+      const g = dx > 0 ? X0 - p.X1 : dx < 0 ? p.X0 - X1 : dy > 0 ? Y0 - p.Y1 : p.Y0 - Y1;
+      if (g > -60) gap = Math.min(gap, Math.max(0, g));
+    }
+    const score = gap + (long ? 0 : 150);
+    if (!best || score < best[0]) best = [score, -dx, -dy];
+  }
+  return [best[1], best[2]];
+}
+// a chair's place round its table, as chair() draws it: centre, the way out from the table, and its turn in the scene
+function chairPose(c) {
+  let [cx, cy, a, dist] = c;
+  if (typeof a === 'string') a = { E: 0, S: 90, W: 180, N: 270 }[a];
+  else { const d = dist || 670; cx += Math.cos(a * Math.PI / 180) * d; cy += Math.sin(a * Math.PI / 180) * d; }
+  const u = [Math.cos(a * Math.PI / 180), Math.sin(a * Math.PI / 180)], p0 = PW(cx, cy, 0), p1 = PW(cx + u[0] * 1000, cy + u[1] * 1000, 0);
+  return { cx, cy, u, yaw: Math.atan2(-(p1.z - p0.z), p1.x - p0.x) };
+}
+
+// ---- 'fine' ----
+// A box with rounded edges and corners, w × h × d metres, centred, radius r with s steps round each edge. Its UVs
+// are in metres, projected from each face, so wood grain and weave keep one scale on every piece (on the top and
+// bottom the grain runs along the longer side).
+function rbox(w, h, d, r, s) {
+  r = Math.max(1e-4, Math.min(r, w / 2, h / 2, d / 2) * .999);
+  const n = 2 * s + 1, g = new THREE.BoxGeometry(1, 1, 1, n, n, n);
+  const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, half = [w / 2, h / 2, d / 2];
+  const coord = (t, a) => {   // a grid step -0.5..0.5 → along the axis, with the steps bunched into the rounded ends
+    const k = Math.round((t + .5) * n), inner = half[a] - r;
+    return k <= s ? -inner - r * Math.cos(k * Math.PI / 2 / s) : inner + r * Math.cos((n - k) * Math.PI / 2 / s);
+  };
+  const v = [0, 0, 0], c = [0, 0, 0], q = [0, 0, 0];
+  for (let i = 0; i < P.count; i++) {
+    v[0] = coord(P.getX(i), 0); v[1] = coord(P.getY(i), 1); v[2] = coord(P.getZ(i), 2);
+    let len = 0;
+    for (let a = 0; a < 3; a++) { const inner = half[a] - r; c[a] = Math.max(-inner, Math.min(inner, v[a])); q[a] = v[a] - c[a]; len += q[a] * q[a]; }
+    len = Math.sqrt(len);
+    const fx = N.getX(i), fy = N.getY(i);
+    if (len > 1e-9) for (let a = 0; a < 3; a++) { q[a] /= len; v[a] = c[a] + q[a] * r; }
+    else { q[0] = fx; q[1] = fy; q[2] = N.getZ(i); }
+    P.setXYZ(i, v[0], v[1], v[2]); N.setXYZ(i, q[0], q[1], q[2]);
+    if (Math.abs(fy) > .5) U.setXY(i, w >= d ? v[0] : v[2], w >= d ? v[2] : v[0]);
+    else if (Math.abs(fx) > .5) U.setXY(i, v[2], v[1]); else U.setXY(i, v[0], v[1]);
+  }
+  return g;
+}
+// a round piece with rounded edges (radius e), turned on a lathe: R across, h high, centred; UVs in metres from above
+function rdisc(R, h, e, seg) {
+  e = Math.max(1e-4, Math.min(e, h / 2.01, R / 3));
+  const pts = [new THREE.Vector2(0, -h / 2)];
+  for (let i = 0; i <= 4; i++) { const a = -Math.PI / 2 + i * Math.PI / 8; pts.push(new THREE.Vector2(R - e + e * Math.cos(a), -h / 2 + e + e * Math.sin(a))); }
+  for (let i = 0; i <= 4; i++) { const a = i * Math.PI / 8; pts.push(new THREE.Vector2(R - e + e * Math.cos(a), h / 2 - e + e * Math.sin(a))); }
+  pts.push(new THREE.Vector2(0, h / 2));
+  const g = new THREE.LatheGeometry(pts, seg || 48), P = g.attributes.position, U = g.attributes.uv;
+  for (let i = 0; i < P.count; i++) U.setXY(i, P.getX(i), P.getZ(i));
+  return g;
+}
+let FINE = null;
+function fineKit() {
+  if (FINE) return FINE;
+  // the room light for sheen and soft reflections: a grey room with a few bright panels, blurred
+  const room = new THREE.Scene(), bx = new THREE.BoxGeometry(1, 1, 1);
+  const inside = new THREE.Mesh(bx, new THREE.MeshBasicMaterial({ color: 0x77736e, side: THREE.BackSide }));
+  inside.scale.set(10, 4, 10); inside.position.y = 1.5; room.add(inside);
+  for (const [x, y, z, sx, sy, sz, c] of [[0, 3.4, 0, 6, .1, 4, 2.4], [-4.9, 1.8, 0, .1, 1.6, 4, 2.2], [4.9, 1.6, -1, .1, 1.2, 2.5, 1.1], [0, 1.8, 4.9, 4, 1.4, .1, 1.3]]) {
+    const l = new THREE.Mesh(bx, new THREE.MeshBasicMaterial({ color: new THREE.Color(c, c, c * .95) })); l.position.set(x, y, z); l.scale.set(sx, sy, sz); room.add(l);
+  }
+  const pm = new THREE.PMREMGenerator(renderer), env = pm.fromScene(room, .04).texture; pm.dispose();
+  // textures drawn here, tiling: wood grain, a fabric weave, linen; each colour is lifted by its texture's average so it stays true
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  function noise(gx, gy) {   // smooth value noise, tiling over a gx × gy grid
+    const v = Array.from({ length: gx * gy }, rnd);
+    const at = (i, j) => v[((j % gy + gy) % gy) * gx + ((i % gx + gx) % gx)], sm = t => t * t * (3 - 2 * t);
+    return (x, y) => {   // x, y in 0..1
+      const X = x * gx, Y = y * gy, i = Math.floor(X), j = Math.floor(Y), fx = sm(X - i), fy = sm(Y - j);
+      return (at(i, j) * (1 - fx) + at(i + 1, j) * fx) * (1 - fy) + (at(i, j + 1) * (1 - fx) + at(i + 1, j + 1) * fx) * fy;
+    };
+  }
+  function tex(n, f, tile) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = n;
+    const cx = cv.getContext('2d'), im = cx.createImageData(n, n), d = im.data; let sum = 0;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const k = Math.max(0, Math.min(1, f(x / n, y / n, x, y))), b = Math.round(k * 255), i = (y * n + x) * 4;
+      d[i] = d[i + 1] = d[i + 2] = b; d[i + 3] = 255; sum += k;
+    }
+    cx.putImageData(im, 0, 0);
+    const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / tile, 1 / tile);
+    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.avg = sum / (n * n); return t;
+  }
+  const n1 = noise(3, 24), n2 = noise(8, 160), n3 = noise(4, 6);
+  const wood = tex(512, (x, y) => .9 + .055 * Math.sin(2 * Math.PI * (y * 9 + 1.4 * n1(x, y) + .6 * n3(x, y))) + .05 * (n2(x, y) - .5), .9);
+  const w4 = noise(64, 64);
+  const weave = tex(256, (x, y, px, py) => {
+    const over = ((px >> 2) + (py >> 2)) & 1, t = over ? Math.sin(Math.PI * ((py % 4) + .5) / 4) : Math.sin(Math.PI * ((px % 4) + .5) / 4);
+    return .84 + .13 * t + .05 * (w4(x, y) - .5);
+  }, .1);
+  const s1 = noise(6, 96), s2 = noise(48, 48);
+  const linen = tex(256, (x, y) => .94 + .05 * (s1(x, y) - .5) + .04 * (s2(x, y) - .5), .35);
+  const rugWeave = weave.clone(); rugWeave.needsUpdate = true; rugWeave.repeat.set(1 / .3, 1 / .3); rugWeave.avg = weave.avg;
+  const std = (hex, o) => {
+    const c = new THREE.Color(hex); if (o && o.map) c.multiplyScalar(1 / o.map.avg);
+    const m = new THREE.MeshStandardMaterial(Object.assign({ color: c, envMap: env, envMapIntensity: .4, roughness: .8, metalness: 0, clippingPlanes: [CLIP] }, o || {}));
+    m.userData.env = m.envMapIntensity; return m;
+  };
+  const cloth = (hex, map) => std(hex, { map, bumpMap: map, bumpScale: .35, roughness: 1 });
+  const m = {
+    white: std(0xf3f1ec, { roughness: .4 }), kit: std(0xd2cdc3, { roughness: .45 }), bath: std(0xd9dad6, { roughness: .3 }),
+    oak: std(0xc49a6c, { map: wood, roughness: .55 }), wood: std(0xc9a47c, { map: wood, roughness: .55 }),
+    worktop: std(0x8d9094, { roughness: .32 }), steel: std(0xb4b9bd, { metalness: .75, roughness: .32, envMapIntensity: .8 }),
+    black: std(0x1f2326, { roughness: .18, envMapIntensity: .7 }), mirror: std(0xd6e0e4, { metalness: 1, roughness: .04, envMapIntensity: 1 }),
+    linen: cloth(0xf4f2ec, linen), navy: cloth(0x3f5573, weave), terracotta: cloth(0xc46e4f, weave), sage: cloth(0x9aab92, weave),
+    fabric: cloth(0x7f8b86, weave), fabric2: cloth(0x8c9893, weave), charcoal: cloth(0x4f565e, weave), rug: cloth(0xd8cdbb, rugWeave)
+  };
+  // the soft shadow under a piece: a square fading out at its edges, stretched onto a nine-cell plane so the fade keeps
+  // its width on any size of piece
+  const sc = document.createElement('canvas'); sc.width = sc.height = 64;
+  const sx = sc.getContext('2d'), sim = sx.createImageData(64, 64), sm = t => t * t * (3 - 2 * t);
+  for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+    const fx = sm(Math.min(1, Math.min(x + .5, 63.5 - x) / 32)), fy = sm(Math.min(1, Math.min(y + .5, 63.5 - y) / 32)), i = (y * 64 + x) * 4;
+    sim.data[i] = sim.data[i + 1] = sim.data[i + 2] = 0; sim.data[i + 3] = Math.round(255 * fx * fy);
+  }
+  sx.putImageData(sim, 0, 0);
+  const shadowTex = new THREE.CanvasTexture(sc);
+  const shadowMat = o => new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: o, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  FINE = { m, shadow: { soft: shadowMat(.32), light: shadowMat(.2) } }; fineDim(skyDay);
+  return FINE;
+}
+// the room light dims with the daylight, as the lamps do
+function fineDim(day) { if (FINE) for (const m of Object.values(FINE.m)) m.envMapIntensity = m.userData.env * (.3 + .7 * day); }
+const SOFT = new Set(['linen', 'navy', 'terracotta', 'sage', 'fabric', 'fabric2', 'charcoal']);
+function fineRow(g, f) {
+  const [X0, X1, Y0, Y1, z0, z1, mk] = f, sx = (X1 - X0) / 1000, sy = (Y1 - Y0) / 1000, sz = z1 - z0, FM = fineKit().m;
+  if (sx <= 0 || sy <= 0 || sz <= 0) return;
+  if (!FM[mk]) { piece(g, f); return; }   // glass and the like as they are
+  let mesh;
+  if (f[8] === 'round') {
+    const R = Math.min(sx, sy) / 2;
+    mesh = new THREE.Mesh(rdisc(R, sz, R > .3 ? .014 : .008, 56), FM[mk]);
+  } else {
+    const soft = SOFT.has(mk), lo = Math.min(sx, sy, sz);
+    mesh = new THREE.Mesh(rbox(sx, sz, sy, soft ? Math.min(.05, .32 * lo) : Math.min(mk === 'steel' ? .004 : .012, .3 * lo), soft ? 4 : 2), FM[mk]);
+    mesh.rotation.y = FR.rot;
+  }
+  mesh.position.copy(PW((X0 + X1) / 2, (Y0 + Y1) / 2, FL + (z0 + z1) / 2)); g.add(mesh);
+}
+// a soft shadow on the floor under a footprint (plan mm), fading from `inset` inside its edge to `out` beyond it
+function softShadow(g, X0, X1, Y0, Y1, mat, inset, out) {
+  const w = (X1 - X0) / 1000, d = (Y1 - Y0) / 1000, ix = Math.min(inset, w / 2), iz = Math.min(inset, d / 2);
+  const xs = [-w / 2 - out, -w / 2 + ix, w / 2 - ix, w / 2 + out], zs = [-d / 2 - out, -d / 2 + iz, d / 2 - iz, d / 2 + out], uv = [0, .5, .5, 1];
+  const pos = [], uvs = [], idx = [];
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { pos.push(xs[i], 0, zs[j]); uvs.push(uv[i], uv[j]); }
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { const a = j * 4 + i; idx.push(a, a + 4, a + 1, a + 1, a + 4, a + 5); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); geo.setIndex(idx);
+  const mesh = new THREE.Mesh(geo, mat); mesh.userData.noShadow = true; mesh.renderOrder = 1;
+  mesh.position.copy(PW((X0 + X1) / 2, (Y0 + Y1) / 2, FL + .009)); mesh.rotation.y = FR.rot; g.add(mesh);
+}
+function fineChair(g, c) {
+  const { cx, cy, u, yaw } = chairPose(c), FM = fineKit().m;
+  const put = (geo, m, o, z) => { const mesh = new THREE.Mesh(geo, m); mesh.position.copy(PW(cx + u[0] * o, cy + u[1] * o, FL + z)); mesh.rotation.y = yaw; g.add(mesh); };
+  put(rbox(.43, .055, .43, .022, 3), FM.charcoal, 0, .465);
+  put(rbox(.045, .4, .42, .02, 3), FM.charcoal, 195, .69);
+  put(rdisc(.024, .44, .006, 20), FM.steel, 0, .22);
+  put(rdisc(.19, .016, .006, 40), FM.steel, 0, .008);
+  const S = fineKit().shadow.light; softShadow(g, cx - 230, cx + 230, cy - 230, cy + 230, S, .2, .06);
+}
+function finePendant(g, X, Y) {
+  const FM = fineKit().m;
+  const shade = new THREE.LatheGeometry([[.012, .095], [.05, .09], [.17, -.04], [.2, -.085], [.192, -.088], [.162, -.045], [.045, .08], [.012, .085]].map(([x, y]) => new THREE.Vector2(x, y)), 48);
+  const sm = FM.black.clone(); sm.side = THREE.DoubleSide; sm.color.set(0x3b4148); sm.roughness = .45; sm.metalness = .35; sm.clippingPlanes = [CLIP];   // a copied material gets copies of the planes
+  const s = new THREE.Mesh(shade, sm); s.position.copy(PW(X, Y, FL + 1.9)); g.add(s);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(.04, 20, 14), new THREE.MeshBasicMaterial({ color: 0xfff3d6, clippingPlanes: [CLIP] }));
+  bulb.position.copy(PW(X, Y, FL + 1.87)); g.add(bulb);
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(.003, .003, CEIL - 1.99, 6), FM.black); rod.position.copy(PW(X, Y, FL + (1.99 + CEIL) / 2)); g.add(rod);
+}
+
+// ---- 'kit' ----
+const KIT = { ready: false, loading: null, models: {}, url: 'models/kaykit-furniture.glb' };
+function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+function kitLoad() {
+  if (KIT.loading) return KIT.loading;
+  return KIT.loading = (THREE.GLTFLoader ? Promise.resolve() : loadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js'))
+    .then(() => new Promise((res, rej) => new THREE.GLTFLoader().load(KIT.url, res, undefined, rej)))
+    .then(gl => {
+      for (const o of gl.scene.children.slice()) {
+        o.traverse(n => {
+          if (!n.isMesh) return;
+          n.userData.shared = true;   // kept when a flat is cleared away: every copy uses the same geometry
+          const m = n.material; m.clippingPlanes = [CLIP];
+          if (m.map) { m.map.encoding = THREE.LinearEncoding; m.map.anisotropy = 4; m.map.needsUpdate = true; }
+          m.needsUpdate = true;
+        });
+        o.updateMatrixWorld(true);
+        KIT.models[o.name] = { obj: o, box: new THREE.Box3().setFromObject(o) };
+      }
+      KIT.ready = true;
+      if (furnStyle() === 'kit') { buildMovable(); dirty = true; }
+    })
+    .catch(e => { console.warn('furniture models:', e); KIT.loading = null; });
+}
+// a model fitted to a box: centred on plan point (cx, cy), facing plan direction dir, w across × d along that way
+// (mm) and h high (m), standing on the floor
+function kitFit(g, name, cx, cy, dir, w, d, h) {
+  const src = KIT.models[name]; if (!src) return false;
+  const b = src.box, size = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+  const o = src.obj.clone(); o.position.set(-c.x, -b.min.y, -c.z);
+  const wrap = new THREE.Group(); wrap.add(o);
+  wrap.scale.set(w / 1000 / size.x, h / size.y, d / 1000 / size.z);
+  const p0 = PW(cx, cy, FL), p1 = PW(cx + dir[0] * 1000, cy + dir[1] * 1000, FL);
+  wrap.rotation.y = Math.atan2(p1.x - p0.x, p1.z - p0.z); wrap.position.copy(p0); g.add(wrap);
+  return true;
+}
+const KIT_OF = { bed: p => (Math.min(p.X1 - p.X0, p.Y1 - p.Y0) > 1300 ? 'bed_double_A' : 'bed_single_A'), sofa: () => 'couch_pillows', cabinet: () => 'cabinet_medium', tv: () => 'cabinet_medium', desk: () => 'table_medium', rug: () => 'rug_rectangle_A' };
+// one piece as a model, if there is one for it (else false and it stays as boxes)
+function kitPiece(g, p, parts) {
+  const pick = KIT_OF[p.kind]; if (!pick) return false;
+  const q = p.kind === 'tv' ? { X0: p.main[0], X1: p.main[1], Y0: p.main[2], Y1: p.main[3], rows: p.rows, kind: p.kind, main: p.main } : p;
+  const dir = p.kind === 'rug' ? ((q.X1 - q.X0) >= (q.Y1 - q.Y0) ? [0, 1] : [1, 0]) : pieceFacing(p, parts);
+  const w = dir[0] ? q.Y1 - q.Y0 : q.X1 - q.X0, d = dir[0] ? q.X1 - q.X0 : q.Y1 - q.Y0;
+  const h = p.kind === 'tv' ? p.main[5] : p.kind === 'rug' ? .012 : p.z1;
+  if (!kitFit(g, pick(p), (q.X0 + q.X1) / 2, (q.Y0 + q.Y1) / 2, dir, w, d, h)) return false;
+  if (p.kind === 'tv') for (const f of p.rows) if (f[6] === 'black') piece(g, f);   // the screen on the wall stays
+  return true;
+}
+function kitChair(g, c) {
+  const { cx, cy, u } = chairPose(c);
+  if (!kitFit(g, 'chair_A', cx + u[0] * 40, cy + u[1] * 40, [-u[0], -u[1]], 440, 480, .9)) chair(g, c);
+}
+
+// the furniture of one set of rows (a plan's, or the pieces every furnished plan shares), in the style on show
+function furnSet(g, cg, rows, chairs, pend, parts, style) {
+  const cut = (X0, X1, Y0, Y1, z0, z1, mk) => { if (z0 < CUT && z1 > CUT) box(cg, X0, X1, Y0, Y1, CUT - .02, CUT - .001, M[mk]); };
+  for (const f of rows) cut(...f);
+  if (style === 'kit') {
+    for (const p of furnPieces(rows)) if (!kitPiece(g, p, parts)) for (const f of p.rows) piece(g, f);
+    for (const c of chairs) kitChair(g, c);
+  } else if (style === 'fine') {
+    const S = fineKit().shadow;
+    for (const f of rows) fineRow(g, f);
+    for (const p of furnPieces(rows)) {
+      if (p.kind === 'rug') continue;
+      if (p.kind === 'table') softShadow(g, p.X0, p.X1, p.Y0, p.Y1, S.light, .35, .05);
+      else softShadow(g, p.X0, p.X1, p.Y0, p.Y1, S.soft, .07, .07);
+    }
+    for (const c of chairs) fineChair(g, c);
+  } else {
+    for (const f of rows) piece(g, f);
+    for (const c of chairs) chair(g, c);
+  }
+  if (pend) {
+    const [X, Y] = pend;
+    if (style === 'fine') finePendant(g, X, Y);
+    else {
+      const pm = new THREE.Mesh(new THREE.CylinderGeometry(.06, .2, .16, 20), M.charcoal); pm.position.copy(PW(X, Y, FL + 1.9)); g.add(pm);
       box(g, X - 5, X + 5, Y - 5, Y + 5, 1.98, CEIL, M.black);
     }
   }
+}
+// the movable furniture (shared pieces and each plan's), rebuilt on its own when the models arrive
+function buildMovable() {
+  let style = furnStyle();
+  if (style === 'kit' && !KIT.ready) { kitLoad(); style = 'plain'; }   // boxes until the models are in
+  clearGroup(commonFurn); clearGroup(capCommon);
+  furnSet(commonFurn, capCommon, FURN_COMMON, [], null, [], style);
+  for (const k of LAYOUT_KEYS) {
+    const L = LAYOUTS[k]; clearGroup(LG[k].furn); clearGroup(LG[k].capF);
+    furnSet(LG[k].furn, LG[k].capF, L.furn, L.chairs, L.pend, L.parts, style);
+  }
+  castDirty = shadowDirty = true;
+}
+function buildFurniture() {
+  const fine = furnStyle() === 'fine';
+  for (const f of FURN_ALL) {
+    (fine ? fineRow : piece)(shell, f);
+    if (f[4] < CUT && f[5] > CUT) box(capGrp, f[0], f[1], f[2], f[3], CUT - .02, CUT - .001, M[f[6]]);
+  }
+  buildMovable();
 }
 
 // labels
@@ -5013,6 +5324,17 @@ function drawLayoutButtons() {
   $('lays').innerHTML = LAYOUT_KEYS.map(k => `<button data-l="${k}" aria-pressed="${k === st.layout}">${tr(LAYOUTS[k].name)}<small>${tr(LAYOUTS[k].sub)}</small></button>`).join('');
   $('lays').querySelectorAll('button').forEach(b => b.onclick = () => setLayout(b.dataset.l));
   $('ldesc').textContent = tr(LAYOUTS[st.layout].desc);
+  // the furniture trial on flat A2: what this floor shows, and a jump to the other one
+  const fs = furnStyle(), fn = $('furnNote');
+  fn.hidden = fs === 'plain' || !LAYOUTS[st.layout].furnished || !st.furn;
+  fn.innerHTML = fs === 'fine'
+    ? T('<b>Furniture trial:</b> on this floor the furniture is drawn finer, with rounded edges, wood grain and fabric, a soft sheen and soft shadows. <button data-f="38">See 38/F</button> for ready-made 3D models instead.',
+        '<b>家具試驗：</b>這一層的家具畫得更精細：圓角、木紋和布紋、柔和光澤和陰影。<button data-f="38">看 38 樓</button>改用現成 3D 模型的版本。')
+    : fs === 'kit'
+    ? T('<b>Furniture trial:</b> on this floor the furniture is ready-made 3D models (<a href="https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0" target="_blank" rel="noopener">KayKit Furniture Bits</a> by Kay Lousberg, CC0), recoloured and sized to each piece. The round dining table and the kitchen and bathroom are still drawn. <button data-f="39">See 39/F</button> for the finer drawn furniture.',
+        '<b>家具試驗：</b>這一層的家具是現成 3D 模型（Kay Lousberg 的 <a href="https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0" target="_blank" rel="noopener">KayKit Furniture Bits</a>，CC0），已改色並按每件家具的尺寸放置。圓餐枱和廚房、浴室仍是自繪。<button data-f="39">看 39 樓</button>更精細的自繪家具。')
+    : '';
+  fn.querySelectorAll('button').forEach(b => b.onclick = () => setFloor(+b.dataset.f));
 }
 function applyLayout() {
   setVis();
@@ -5452,7 +5774,7 @@ function shadowFlags() {
   scene.traverse(o => {
     if (!o.isMesh) return;
     if (o.userData.noShadow) { o.castShadow = o.receiveShadow = false; return; }
-    const m = o.material, lam = m && m.isMeshLambertMaterial && !m.transparent, terr = o === farMesh || o === nearMesh || o === wideMesh;
+    const m = o.material, lam = m && (m.isMeshLambertMaterial || m.isMeshStandardMaterial) && !m.transparent, terr = o === farMesh || o === nearMesh || o === wideMesh;
     o.castShadow = (lam && o !== sea) || m === CASTER; o.receiveShadow = lam && o !== sea;
   });
   castDirty = false;
@@ -5462,7 +5784,7 @@ scene.background = HORIZON.clone();
 const NIGHT_FOG = new THREE.Color('#1d2a35'), NIGHT_SKY = new THREE.Color(.17, .22, .33);
 let skyDay = 1;
 function skyLight(day) {
-  skyDay = day; t3SetLight(.32 + .68 * day);
+  skyDay = day; t3SetLight(.32 + .68 * day); fineDim(day);
   skyMat.color.setRGB(1, 1, 1).lerp(NIGHT_SKY, 1 - day);
   scene.fog.color.copy(HORIZON).lerp(NIGHT_FOG, 1 - day); scene.background.copy(scene.fog.color);
 }
