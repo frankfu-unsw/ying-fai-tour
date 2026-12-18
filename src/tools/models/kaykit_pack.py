@@ -7,7 +7,9 @@ Every model shares one 1024 px colour atlas of gradient bands. The bands the tou
 band's shading) so the toy-bright yellows and blues become the oak, grey-green fabric and linen of the drawn flats;
 the rug gets its own copy with the yellow band turned to the rug's beige.
 
-  python3 kaykit_pack.py <KayKit gltf folder> <out.glb>
+  python3 kaykit_pack.py <KayKit gltf folder> <out.glb | out.json>
+
+A .json name writes the glTF as JSON with its data embedded (base64), which hosts that won't serve .glb still serve.
 """
 import io, json, struct, sys
 from PIL import Image
@@ -73,6 +75,10 @@ def main(src, dst):
           'textures': [{'sampler': 0, 'source': 0}, {'sampler': 0, 'source': 1}],
           'samplers': [{'magFilter': 9729, 'minFilter': 9987}], 'images': images,
           'accessors': accs, 'bufferViews': views, 'buffers': [{'byteLength': len(blob)}]}
+    if not dst.endswith('.glb'):
+        import base64
+        gl['buffers'][0]['uri'] = 'data:application/octet-stream;base64,' + base64.b64encode(bytes(blob)).decode()
+        open(dst, 'w').write(json.dumps(gl, separators=(',', ':'))); return
     js = json.dumps(gl, separators=(',', ':')).encode()
     js += b' ' * (-len(js) % 4)
     with open(dst, 'wb') as f:
