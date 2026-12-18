@@ -4430,8 +4430,8 @@ function fineKit() {
   const cloth = (hex, map, bump) => std(hex, Object.assign({ map, roughness: 1, envMapIntensity: .12 }, bump ? { bumpMap: map, bumpScale: bump } : {}));
   const m = {
     white: std(0xf3f1ec, { roughness: .4, envMapIntensity: .28 }), kit: std(0xd2cdc3, { roughness: .45, envMapIntensity: .28 }), bath: std(0xd9dad6, { roughness: .3, envMapIntensity: .28 }),
-    oak: std(0xb98e60, { map: wood, roughness: .55, envMapIntensity: .16 }), wood: std(0xc09a70, { map: wood, roughness: .55, envMapIntensity: .16 }),
-    gunmetal: std(0x4a5056, { metalness: .6, roughness: .38, envMapIntensity: .5 }),
+    oak: std(0xb18658, { map: wood, roughness: .55, envMapIntensity: .16 }), wood: std(0xc09a70, { map: wood, roughness: .55, envMapIntensity: .16 }),
+    gunmetal: std(0x3a3f44, { metalness: .3, roughness: .45, envMapIntensity: .3 }),
     worktop: std(0x8d9094, { roughness: .32, envMapIntensity: .3 }), steel: std(0x9aa0a5, { metalness: .75, roughness: .32, envMapIntensity: .55 }),
     black: std(0x1f2326, { roughness: .18, envMapIntensity: .55 }), mirror: std(0xd6e0e4, { metalness: 1, roughness: .04, envMapIntensity: .9 }),
     linen: cloth(0xf4f2ec, linen), navy: cloth(0x3f5573, weave, .04), terracotta: cloth(0xc46e4f, weave, .04), sage: cloth(0x9aab92, weave, .04),
