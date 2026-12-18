@@ -4805,6 +4805,42 @@ function finePendant(g, X, Y) {
   const rod = new THREE.Mesh(new THREE.CylinderGeometry(.003, .003, CEIL - 1.99, 6), FM.black); rod.position.copy(PW(X, Y, FL + (1.99 + CEIL) / 2)); g.add(rod);
 }
 
+// a free-standing cabinet (the shoe cabinet, the tall cupboard by the front door, the wardrobes, a dresser): a carcass
+// on a recessed plinth, doors with 3 mm gaps and slim dark bar handles. Low ones get white doors under an oak top (or
+// the piece's own top); a shallow tall cupboard gets an open niche at hand height, lined in oak and lit from above.
+function fineFurnCabinet(g, p, parts) {
+  const F = fineKit().m, m = p.main, R = RX(m), z1 = m[5], dir = pieceFacing(p, parts), b = [-dir[0], -dir[1]];
+  const D = depthOf(R, b), [a0, a1] = alongOf(R, b), W = a1 - a0, tall = z1 >= 1.8, zb = .08;
+  if (D < 200 || W < 300) return false;
+  const own = p.rows.find(q => q !== m && q[6] !== 'steel' && q[4] >= z1 - .01), lowTop = !tall && !own ? z1 - .025 : z1;
+  const door = tall ? (m[6] === 'oak' ? F.oak : F.door) : F.door;
+  const niche = tall && D < 450 ? [.92, 1.22] : null;
+  // carcass and plinth
+  const carc = (z0, z2) => fbox(g, frontSlab(R, b, 18, D), z0, z2, F.carcass);
+  if (niche) {
+    carc(zb, niche[0]); carc(niche[1], lowTop);
+    fbox(g, frontSlab(R, b, D - 12, D, a0, a1), niche[0], niche[1], F.oak, .002);                  // the niche's back
+    fbox(g, frontSlab(R, b, 0, D - 12, a0, a0 + 18), niche[0], niche[1], F.carcass, .002);           // and its ends
+    fbox(g, frontSlab(R, b, 0, D - 12, a1 - 18, a1), niche[0], niche[1], F.carcass, .002);
+    fbox(g, frontSlab(R, b, 0, D, a0, a1), niche[0] - .02, niche[0], F.oak, .003);                    // its shelf
+    fbox(g, frontSlab(R, b, 25, 45, a0 + 30, a1 - 30), niche[1] - .008, niche[1], F.led, .001);      // a light under its top
+  } else carc(zb, lowTop);
+  fbox(g, frontSlab(R, b, 50, D), 0, zb, F.plinth, .002);
+  if (!tall && !own) fbox(g, frontSlab(R, b, -15, D), lowTop, z1, F.oak, .004);                     // an oak top, a little proud
+  if (own) fineRow(g, own);
+  // doors, in bands round the niche; a bar handle by each door's opening edge (pairs meet in the middle)
+  const n = Math.max(1, Math.round(W / (tall ? 480 : 420)));
+  const bands = niche ? [[zb + .003, niche[0] - .023], [niche[1] + .003, lowTop - .003]] : [[zb + .003, lowTop - (own || !tall ? .004 : .003)]];
+  for (const [d0, d1] of bands) for (let i = 0; i < n; i++) {
+    const s0 = a0 + i * W / n + 1.5, s1 = a0 + (i + 1) * W / n - 1.5;
+    fbox(g, frontSlab(R, b, 0, 18, s0, s1), d0, d1, door, .003);
+    const hx = n === 1 || i % 2 === 0 ? s1 - 45 : s0 + 45;
+    const [hc, hl] = d0 < .2 && d1 > 1.7 ? [1.05, .42] : d1 < 1.3 ? [d1 - .11, .16] : [d0 + .11, .16];
+    fbox(g, frontSlab(R, b, -22, 0, hx - 6, hx + 6), hc - hl / 2, hc + hl / 2, F.gunmetal, .005);
+  }
+  return true;
+}
+
 // ---- 'fine': the kitchen and bathroom ----
 // The fittings (FURN_ALL, and the fridge and washing machine) read as what they are: counters and wall cabinets get
 // doors, handles and a recessed plinth, the worktop a sink let into it and a tap, the hob its rings; the toilet a shaped
@@ -5170,9 +5206,10 @@ function furnSet(g, cg, rows, chairs, pend, parts, style) {
     for (const p of furnPieces(rows)) if (!kitPiece(g, p, parts)) for (const f of p.rows) piece(g, f);
     for (const c of chairs) kitChair(g, c);
   } else if (style === 'fine') {
-    const S = fineKit().shadow;
-    for (const f of rows) if (!fineAppliance(g, f, parts)) fineRow(g, f);
-    for (const p of furnPieces(rows)) {
+    const S = fineKit().shadow, pcs = furnPieces(rows), done = new Set();
+    for (const p of pcs) if (p.kind === 'cabinet' && fineFurnCabinet(g, p, parts)) for (const f of p.rows) done.add(f);
+    for (const f of rows) if (!done.has(f) && !fineAppliance(g, f, parts)) fineRow(g, f);
+    for (const p of pcs) {
       if (p.kind === 'rug' || p.kind === 'other') continue;
       if (p.kind === 'table') softShadow(g, p.X0, p.X1, p.Y0, p.Y1, S.light, .35, .05);
       else softShadow(g, p.X0, p.X1, p.Y0, p.Y1, S.soft, .07, .07);
