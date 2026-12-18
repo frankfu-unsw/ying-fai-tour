@@ -3830,6 +3830,7 @@ function box(g, X0, X1, Y0, Y1, z0, z1, m, abs) {
   const sx = (X1 - X0) / 1000, sy = (Y1 - Y0) / 1000, sz = z1 - z0;
   if (sx <= 0 || sy <= 0 || sz <= 0) return null;
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sz, sy), m);
+  if (m && m.map) boxUV(mesh.geometry, (X0 + X1) / 2000, (Y0 + Y1) / 2000, (z0 + z1) / 2);
   mesh.position.copy(PW((X0 + X1) / 2, (Y0 + Y1) / 2, (abs ? 0 : FL) + (z0 + z1) / 2)); mesh.rotation.y = FR.rot;
   g.add(mesh); return mesh;
 }
@@ -3853,6 +3854,280 @@ const floorMeshes = [], mainFloors = [];
 // floor and a ceiling, the six lift cars get steel doors with the floor number over them, and every flat's front door
 // its number. Walk up to another flat's front door and you go in: the tour switches to that flat around you.
 const CORM = { floor: mat(0xa9a398), ceil: mat(0xf1efe9, { emissive: 0x2a2926 }), liftFrame: mat(0x6c7378) };   // the ceiling a touch lit, as the corridor lights are always on
+// ---------------- surfaces: floors, walls, and the lift lobby and corridors ----------------
+// As the HA's sales brochure for Ying Fai Court has them: in the flat the walls are emulsion paint and the floor is
+// steel-trowelled concrete as handed over, with no skirting; the kitchen and bathroom have homogeneous floor tiles and
+// ceramic wall tiles up to the top of the window; the floor lobbies and corridors have homogeneous floor tiles and tile
+// skirting, and painted walls. Furnished, the flat gets what an owner would usually lay: a wood-look vinyl plank floor
+// with a slim painted skirting. Every texture is drawn here and tiles in metres.
+const SURF = (() => {
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  function noise(gx, gy) {   // smooth value noise, tiling over a gx × gy grid
+    const v = Array.from({ length: gx * gy }, rnd);
+    const at = (i, j) => v[((j % gy + gy) % gy) * gx + ((i % gx + gx) % gx)], sm = t => t * t * (3 - 2 * t);
+    return (x, y) => {
+      const X = x * gx, Y = y * gy, i = Math.floor(X), j = Math.floor(Y), fx = sm(X - i), fy = sm(Y - j);
+      return (at(i, j) * (1 - fx) + at(i + 1, j) * fx) * (1 - fy) + (at(i, j + 1) * (1 - fx) + at(i + 1, j + 1) * fx) * fy;
+    };
+  }
+  const hash = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); };
+  // a greyscale canvas texture n px square covering tw × th metres; .avg its mean, to lift the colour it tints
+  function tex(n, f, tw, th) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = n;
+    const cx = cv.getContext('2d'), im = cx.createImageData(n, n), d = im.data; let sum = 0;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const k = Math.max(0, Math.min(1, f(x / n, y / n))), b = Math.round(k * 255), i = (y * n + x) * 4;
+      d[i] = d[i + 1] = d[i + 2] = b; d[i + 3] = 255; sum += k;
+    }
+    cx.putImageData(im, 0, 0);
+    const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / tw, 1 / (th || tw));
+    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.avg = sum / (n * n); return t;
+  }
+  // tiles: cols × rows to the texture, grout g (fraction of a tile, at least 1.5 px), each tile a shade of its own,
+  // with a fine speckle for homogeneous tiles
+  function tiles(n, cols, rows, gmm, tmmX, tmmY, vary, speck, bond) {
+    const gx = Math.max(gmm / tmmX, 1.5 / (n / cols)), gy = Math.max(gmm / tmmY, 1.5 / (n / rows)), sp = noise(n / 4, n / 4);
+    return (x, y) => {
+      const r = y * rows, row = Math.floor(r), cc = x * cols + (bond && (row & 1) ? .5 : 0), col = Math.floor(cc), fx = cc - col, fy = r - row;
+      if (fx < gx || fy < gy) return .72;
+      return .955 + vary * (hash(((col % cols) + cols) % cols, row) - .5) + speck * (sp(x, y) - .5) + (speck && rnd() < .01 ? -.12 : 0);
+    };
+  }
+  const T = {};
+  const p1 = noise(12, 12), p2 = noise(96, 96);
+  T.paint = tex(256, (x, y) => .975 + .025 * (p1(x, y) - .5) + .02 * (p2(x, y) - .5), 1.6);
+  const s1 = noise(24, 24);
+  T.sand = tex(256, (x, y) => .95 + .03 * (s1(x, y) - .5) + .07 * (rnd() - .5), .5);   // textured paint, corridors
+  const c1 = noise(5, 5), c2 = noise(28, 28), c3 = noise(140, 140);
+  T.concrete = tex(512, (x, y) => .9 + .12 * (c1(x, y) - .5) + .06 * (c2(x, y) - .5) + .035 * (c3(x, y) - .5), 2.4);
+  // vinyl planks 1.2 × 0.18 m in staggered rows, each plank its own shade, with grain along it
+  const g1 = noise(3, 200), g2 = noise(12, 60);
+  T.planks = tex(1024, (x, y) => {
+    const rows = 8, row = Math.floor(y * rows), off = [0, .5, .25, .75, .125, .625, .375, .875][row & 7], u = x * 2 + off, pk = Math.floor(u), fu = u - pk, fv = y * rows - row;
+    if (fu < .004 || fv < .025) return .74;
+    return .9 + .1 * (hash(pk & 1, row) - .5) + .07 * (g1(x, y) - .5) + .04 * (g2((x + hash(pk, row)) % 1, y) - .5);
+  }, 2.4, 1.44);
+  T.kitFloor = tex(512, tiles(512, 2, 2, 3, 300, 300, .03, .06), .6);
+  T.bathFloor = tex(512, tiles(512, 3, 3, 3, 200, 200, .03, .08), .6);
+  T.kitWall = tex(512, tiles(512, 3, 2, 2, 200, 300, .02, 0), .6);
+  T.bathWall = tex(512, tiles(512, 2, 4, 2, 300, 150, .02, 0, true), .6);
+  T.corFloor = tex(512, tiles(512, 2, 2, 3, 600, 600, .035, .09), 1.2);
+  const b1 = noise(256, 2);
+  T.brushed = tex(256, (x, y) => .9 + .08 * (b1(x, y) - .5) + .03 * (rnd() - .5), 1);
+  const lift = (m, t, hex) => { m.map = t; m.color.set(hex).multiplyScalar(1 / t.avg); m.needsUpdate = true; return m; };
+  lift(M.wall, T.paint, 0xeeeae2); lift(M.part, T.paint, 0xe6e2d8);
+  lift(M.screed, T.concrete, 0xb4b0a7); lift(M.wood, T.planks, 0xc5a27c);
+  lift(M.kit, T.kitFloor, 0xd6d0c5); lift(M.bath, T.bathFloor, 0xaeb1ae);
+  M.tileK = lift(mat(0xffffff), T.kitWall, 0xf3f2ee); M.tileB = lift(mat(0xffffff), T.bathWall, 0xe7e4de);
+  M.skirt = mat(0xf2f0ea);
+  lift(CORM.floor, T.corFloor, 0xcdc6b9);
+  Object.assign(CORM, {
+    paint: lift(mat(0xffffff), T.sand, 0xe6e2d8), accent: lift(mat(0xffffff), T.sand, 0xc7d5d6),
+    skirt: lift(mat(0xffffff), T.corFloor, 0xb3ac9f), lift: lift(mat(0xffffff), T.brushed, 0xd1d5d8),
+    leaf: mat(0x86684f), arch: mat(0xe9e5dd), lamp: new THREE.MeshBasicMaterial({ color: 0xfffaee, side: THREE.DoubleSide, clippingPlanes: [CLIP] }), trim: mat(0xd5d4d0, { side: THREE.DoubleSide })
+  });
+  return T;
+})();
+// UVs in metres on a box, on one grid for every box: plan X and Y across its top, along the wall and up its sides
+let uvFR = null, uvSg = [1, 1];
+function boxUV(geo, cX, cY, zc) {
+  if (uvFR !== FR) {
+    const a = PW(0, 0, 0), up = new THREE.Vector3(0, 1, 0);
+    const bx = PW(1000, 0, 0).sub(a).applyAxisAngle(up, -FR.rot), by = PW(0, 1000, 0).sub(a).applyAxisAngle(up, -FR.rot);
+    uvSg = [Math.sign(bx.x) || 1, Math.sign(by.z) || 1]; uvFR = FR;
+  }
+  const P = geo.attributes.position, N = geo.attributes.normal, U = geo.attributes.uv;
+  for (let i = 0; i < P.count; i++) {
+    const X = cX + uvSg[0] * P.getX(i), Y = cY + uvSg[1] * P.getZ(i), H = zc + P.getY(i);
+    if (Math.abs(N.getY(i)) > .5) U.setXY(i, X, Y); else if (Math.abs(N.getX(i)) > .5) U.setXY(i, Y, H); else U.setXY(i, X, H);
+  }
+}
+// boxes merged into one mesh, for the many small pieces of skirting and tile
+function mergedBoxes(g, list, m) {
+  if (!list.length) return null;
+  const tmp = new THREE.Group(), pos = [], nor = [], uv = [], idx = []; let base = 0;
+  for (const b of list) box(tmp, ...b, m);
+  for (const o of tmp.children) {
+    o.updateMatrix(); const geo = o.geometry; geo.applyMatrix4(o.matrix);
+    const P = geo.attributes.position, N = geo.attributes.normal, U = geo.attributes.uv, I = geo.index;
+    for (let i = 0; i < P.count; i++) { pos.push(P.getX(i), P.getY(i), P.getZ(i)); nor.push(N.getX(i), N.getY(i), N.getZ(i)); uv.push(U.getX(i), U.getY(i)); }
+    for (let i = 0; i < I.count; i++) idx.push(base + I.getX(i));
+    base += P.count; geo.dispose();
+  }
+  const G = new THREE.BufferGeometry();
+  G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  G.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); G.setIndex(idx);
+  const mesh = new THREE.Mesh(G, m); g.add(mesh); return mesh;
+}
+// the stretches along the faces of some wall rects (plan mm) where the floor just in front is of a given kind
+function faceRuns(rects, blockers, kindAt) {
+  const out = [];
+  for (const q of rects) {
+    const [, X0, X1, Y0, Y1] = q;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const edge = dx > 0 ? X1 : dx < 0 ? X0 : dy > 0 ? Y1 : Y0, a0 = dx ? Y0 : X0, a1 = dx ? Y1 : X1;
+      const n = Math.max(1, Math.round((a1 - a0) / 50)), st = (a1 - a0) / n;
+      let cur = null;
+      for (let i = 0; i < n; i++) {
+        const t = a0 + (i + .5) * st, x = dx ? edge + dx * 30 : t, y = dx ? t : edge + dy * 30;
+        const key = blockers.some(p => x > p[1] && x < p[2] && y > p[3] && y < p[4]) ? null : kindAt(x, y);
+        if (cur && cur.key === key) cur.s1 = a0 + (i + 1) * st;
+        else { if (cur && cur.key) out.push(cur); cur = { q, dx, dy, edge, s0: a0 + i * st, s1: a0 + (i + 1) * st, key }; }
+      }
+      if (cur && cur.key) out.push(cur);
+    }
+  }
+  return out;
+}
+const floorKindAt = (x, y) => { const f = FLOORS.find(r => x > r[1] && x < r[2] && y > r[3] && y < r[4]); return f ? f[0] : null; };
+// a slab t mm thick standing on a run's face, into the room
+const onFace = (r, t) => (r.dx ? [r.dx > 0 ? r.edge : r.edge - t, r.dx > 0 ? r.edge + t : r.edge, r.s0, r.s1] : [r.s0, r.s1, r.dy > 0 ? r.edge : r.edge - t, r.dy > 0 ? r.edge + t : r.edge]);
+const WALL_KINDS = new Set(['wall', 'win', 'mull', 'part', 'jamb']);
+// the kitchen and bathroom walls tiled to the top of the window (2.2 m), or to the sill under one
+function buildWallTiles(g) {
+  const rects = PIECES.filter(p => WALL_KINDS.has(p[0])), K = [], B = [];
+  for (const r of faceRuns(rects, PIECES, floorKindAt)) {
+    if (r.key !== 'kit' && r.key !== 'bath') continue;
+    const o = r.q[5] || {}, top = r.q[0] === 'wall' ? 2.2 : Math.min(2.2, o.sill || 0);
+    if (top > .05) (r.key === 'kit' ? K : B).push([...onFace(r, 5), 0, top]);
+  }
+  mergedBoxes(g, K, M.tileK); mergedBoxes(g, B, M.tileB);
+}
+// a slim skirting round the furnished rooms (the owner's, with the plank floor)
+function buildSkirting(g, parts) {
+  const blockers = PIECES.concat(parts), rects = blockers.filter(p => WALL_KINDS.has(p[0]));
+  const list = faceRuns(rects, blockers, floorKindAt).filter(r => r.key === 'main').map(r => [...onFace(r, 12), 0, .08]);
+  const m = mergedBoxes(g, list, M.skirt); if (m) m.userData.noShadow = true;
+}
+
+// the lift lobby and corridors: tiled floor with a tile skirting, textured paint on the walls (a pale blue-green round
+// the lifts), downlights, stainless lift doors, and every flat's front door framed, with a lever and a viewer. Worked
+// out once per block from the plan's walls and the corridor grid; kept between floors.
+const corFinish = {};
+function corridorFinish(blk) {
+  if (corFinish[blk]) return corFinish[blk];
+  const c = YF.corridorGrid(blk), PL = YF.PLAN[blk];
+  const isCor = (x, y) => { const i = Math.floor((x - c.x0) / c.c), j = Math.floor((c.y1 - y) / c.c); return i >= 0 && j >= 0 && i < c.w && j < c.h && c.g[j * c.w + i] === 1; };
+  const R = PL.r.map(([cx, cy, lx, ly, a]) => { const t = a * Math.PI / 180; return { cx, cy, hx: lx / 2, hy: ly / 2, c: Math.cos(t), s: Math.sin(t) }; });
+  const inWall = (x, y) => R.some(r => { const dx = x - r.cx, dy = y - r.cy; return Math.abs(dx * r.c + dy * r.s) < r.hx - .003 && Math.abs(-dx * r.s + dy * r.c) < r.hy - .003; });
+  const lifts = (PL.lifts || []).map(([x, y, dx, dy]) => ({ x: x + dx * 1.06, y: y + dy * 1.06, dx, dy }));
+  const doors = flatDoors(blk);
+  const lx = lifts.map(l => l.x), ly = lifts.map(l => l.y);
+  const lobby = lifts.length ? [Math.min(...lx) - 1.3, Math.max(...lx) + 1.3, Math.min(...ly) - 1.3, Math.max(...ly) + 1.3] : null;
+  const near = (x, y) => lifts.some(l => Math.abs((x - l.x) * -l.dy + (y - l.y) * l.dx) < .72 && Math.abs((x - l.x) * l.dx + (y - l.y) * l.dy) < .4)
+    || doors.some(d => Math.abs((x - d.cx) * -d.oy + (y - d.cy) * d.ox) < d.wid / 2 + .07 && Math.abs((x - d.cx) * d.ox + (y - d.cy) * d.oy) < d.dep / 2 + .3);
+  const G = { paint: [], accent: [], skirt: [] };
+  const quad = (L, x1, y1, x2, y2, nx, ny, off, z0, z1) => {   // a wall panel off the face, facing (nx, ny)
+    if ((y2 - y1) * nx - (x2 - x1) * ny < 0) [x1, y1, x2, y2] = [x2, y2, x1, y1];
+    const ux = x2 - x1, uy = y2 - y1, l = Math.hypot(ux, uy) || 1, a = (x1 * ux + y1 * uy) / l;
+    const b = L.pos.length / 3, X1 = x1 + nx * off, Y1 = y1 + ny * off, X2 = x2 + nx * off, Y2 = y2 + ny * off;
+    for (const [x, y, z, u] of [[X1, Y1, z0, a], [X2, Y2, z0, a + l], [X2, Y2, z1, a + l], [X1, Y1, z1, a]]) { L.pos.push(x, z, -y); L.nor.push(nx, 0, -ny); L.uv.push(u, z); }
+    L.idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  };
+  const top = (L, x1, y1, x2, y2, nx, ny, o0, o1, z) => {   // the flat top of the skirting
+    const b = L.pos.length / 3;
+    for (const [x, y] of [[x1 + nx * o0, y1 + ny * o0], [x2 + nx * o0, y2 + ny * o0], [x2 + nx * o1, y2 + ny * o1], [x1 + nx * o1, y1 + ny * o1]]) { L.pos.push(x, z, -y); L.nor.push(0, 1, 0); L.uv.push(x, y); }
+    if ((x2 - x1) * ny - (y2 - y1) * nx > 0) L.idx.push(b, b + 1, b + 2, b, b + 2, b + 3); else L.idx.push(b, b + 2, b + 1, b, b + 3, b + 2);   // facing up
+  };
+  for (const L of Object.values(G)) Object.assign(L, { pos: [], nor: [], uv: [], idx: [] });
+  for (const r of R) {
+    for (const [ax, ay, nx, ny, len] of [[-r.s, r.c, r.c, r.s, 2 * r.hy], [-r.s, r.c, -r.c, -r.s, 2 * r.hy], [r.c, r.s, -r.s, r.c, 2 * r.hx], [r.c, r.s, r.s, -r.c, 2 * r.hx]]) {
+      if (len < .08) continue;
+      const half = Math.abs(nx * r.c + ny * r.s) > .5 ? r.hx : r.hy, fx = r.cx + nx * half, fy = r.cy + ny * half;
+      const n = Math.max(1, Math.round(len / .1)), st = len / n;
+      let run = null;
+      const flush = () => {
+        if (!run) return;
+        const [t0, t1, acc] = run, x1 = fx + ax * t0, y1 = fy + ay * t0, x2 = fx + ax * t1, y2 = fy + ay * t1;
+        quad(acc ? G.accent : G.paint, x1, y1, x2, y2, nx, ny, .002, .1, 2.5);
+        quad(G.skirt, x1, y1, x2, y2, nx, ny, .012, 0, .1); top(G.skirt, x1, y1, x2, y2, nx, ny, .002, .012, .1);
+        run = null;
+      };
+      for (let i = 0; i < n; i++) {
+        const t = -len / 2 + (i + .5) * st, px = fx + ax * t, py = fy + ay * t;
+        const ok = (isCor(px + nx * .09, py + ny * .09) || isCor(px + nx * .17, py + ny * .17)) && !inWall(px + nx * .03, py + ny * .03) && !near(px + nx * .1, py + ny * .1);
+        const acc = !!lobby && px > lobby[0] && px < lobby[1] && py > lobby[2] && py < lobby[3];
+        if (ok && run && run[2] === acc) run[1] = t + st / 2;
+        else { flush(); if (ok) run = [t - st / 2, t + st / 2, acc]; }
+      }
+      flush();
+    }
+  }
+  const geo = L => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(L.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(L.nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(L.uv, 2)); g.setIndex(L.idx); return g; };
+  const meshes = [new THREE.Mesh(geo(G.paint), CORM.paint), new THREE.Mesh(geo(G.accent), CORM.accent), new THREE.Mesh(geo(G.skirt), CORM.skirt)];
+  // downlights: the corridor cells furthest from the walls first, then one every 2.6 m or so
+  const W = c.w, H = c.h, d = new Uint8Array(W * H), q = new Int32Array(W * H); let qh = 0, qt = 0;
+  for (let k = 0; k < W * H; k++) { if (!c.g[k]) continue; const i = k % W, j = (k / W) | 0; d[k] = 255; if (i === 0 || j === 0 || i === W - 1 || j === H - 1 || !c.g[k - 1] || !c.g[k + 1] || !c.g[k - W] || !c.g[k + W]) { d[k] = 1; q[qt++] = k; } }
+  while (qh < qt) { const k = q[qh++]; for (const kk of [k - 1, k + 1, k - W, k + W]) if (kk >= 0 && kk < W * H && d[kk] === 255) { d[kk] = d[k] + 1; q[qt++] = kk; } }
+  const cand = []; for (let k = 0; k < W * H; k++) if (c.g[k] && d[k] >= 5 && d[k] < 255) cand.push(k);
+  cand.sort((a, b) => d[b] - d[a]);
+  const picks = [];
+  for (const k of cand) {
+    const x = c.x0 + (k % W + .5) * c.c, y = c.y1 - (((k / W) | 0) + .5) * c.c;
+    if (picks.every(([px, py]) => Math.hypot(px - x, py - y) > 2.6)) picks.push([x, y]);
+    if (picks.length > 60) break;
+  }
+  const L = { pos: [], nor: [], uv: [], idx: [] }, T2 = { pos: [], nor: [], uv: [], idx: [] };
+  const disc = (A, x, y, r0, r1, z) => {   // a ring (r0 > 0) or disc facing down
+    const b = A.pos.length / 3, n = 24;
+    if (!r0) { A.pos.push(x, z, -y); A.nor.push(0, -1, 0); A.uv.push(.5, .5); }
+    for (let i = 0; i <= n; i++) { const t = i / n * Math.PI * 2;
+      if (r0) { A.pos.push(x + Math.cos(t) * r0, z, -(y + Math.sin(t) * r0), x + Math.cos(t) * r1, z, -(y + Math.sin(t) * r1)); A.nor.push(0, -1, 0, 0, -1, 0); A.uv.push(0, 0, 1, 1); }
+      else { A.pos.push(x + Math.cos(t) * r1, z, -(y + Math.sin(t) * r1)); A.nor.push(0, -1, 0); A.uv.push(0, 0); } }
+    for (let i = 0; i < n; i++) { if (r0) { const a = b + 2 * i; A.idx.push(a, a + 1, a + 3, a, a + 3, a + 2); } else A.idx.push(b, b + i + 1, b + i + 2); }
+  };
+  for (const [x, y] of picks) { disc(L, x, y, 0, .085, 2.496); disc(T2, x, y, .085, .11, 2.497); }
+  meshes.push(new THREE.Mesh(geo(L), CORM.lamp), new THREE.Mesh(geo(T2), CORM.trim));
+  // the flats' front doors: an architrave round each, and for the others' doors a painted leaf, a lever and a viewer
+  const frames = new THREE.Group();
+  for (const dd of doors) {
+    const grp = new THREE.Group(), fxp = dd.cx + dd.ox * dd.dep / 2, fyp = dd.cy + dd.oy * dd.dep / 2;
+    grp.position.set(fxp, 0, -fyp); grp.rotation.y = Math.atan2(dd.ox, -dd.oy);
+    const add = (w, h, t, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, t), CORM.arch); o.position.set(x, y, z); grp.add(o); };
+    add(.05, 2.15, .02, -(dd.wid / 2 + .025), 1.075, .01); add(.05, 2.15, .02, dd.wid / 2 + .025, 1.075, .01); add(dd.wid + .1, .05, .02, 0, 2.125, .01);
+    frames.add(grp);
+  }
+  frames.updateMatrixWorld(true);
+  const fp = [], fn = [], fu = [], fi = []; let fb = 0;
+  frames.traverse(o => { if (!o.isMesh) return; const gg = o.geometry.clone().applyMatrix4(o.matrixWorld); const P = gg.attributes.position, N = gg.attributes.normal, U = gg.attributes.uv, I = gg.index;
+    for (let i = 0; i < P.count; i++) { fp.push(P.getX(i), P.getY(i), P.getZ(i)); fn.push(N.getX(i), N.getY(i), N.getZ(i)); fu.push(U.getX(i), U.getY(i)); }
+    for (let i = 0; i < I.count; i++) fi.push(fb + I.getX(i)); fb += P.count; gg.dispose(); o.geometry.dispose(); });
+  meshes.push(new THREE.Mesh(geo({ pos: fp, nor: fn, uv: fu, idx: fi }), CORM.arch));
+  for (const m of meshes) { m.userData.shared = true; m.userData.noShadow = true; }
+  return (corFinish[blk] = { meshes, doors, lobby });
+}
+// the other flats' door leaves (the flat on show has its own, which opens), and the big floor number painted over the
+// lobby directories
+function buildCorridorFinish(blk) {
+  const cf = corridorFinish(blk);
+  for (const m of cf.meshes) { m.position.y = FL; shell.add(m); }
+  for (const dd of cf.doors) {
+    if (dd.id === FLAT.id) continue;
+    const grp = new THREE.Group(), fxp = dd.cx + dd.ox * dd.dep / 2, fyp = dd.cy + dd.oy * dd.dep / 2;
+    grp.position.set(fxp, FL, -fyp); grp.rotation.y = Math.atan2(dd.ox, -dd.oy);
+    const add = (geo, m, x, y, z, rx) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); if (rx) o.rotation.x = rx; grp.add(o); };
+    add(new THREE.BoxGeometry(dd.wid - .03, 2.07, .012), CORM.leaf, 0, 1.035, .006);
+    add(new THREE.BoxGeometry(.13, .02, .02), M.steel, dd.wid / 2 - .16, 1.0, .035);
+    add(new THREE.BoxGeometry(.05, .05, .012), M.steel, dd.wid / 2 - .1, 1.0, .018);
+    add(new THREE.CylinderGeometry(.011, .011, .02, 12), M.steel, 0, 1.5, .02, Math.PI / 2);
+    shell.add(grp);
+  }
+  for (const [kind, x, y, head] of YF.PLAN[blk].signs || []) {
+    if (kind !== 'w') continue;
+    const rot = -head * Math.PI / 180, pl = new THREE.Mesh(new THREE.PlaneGeometry(.9, .42), new THREE.MeshBasicMaterial({ map: floorNumTex(FLOOR), transparent: true, depthWrite: false, clippingPlanes: [CLIP] }));
+    pl.position.copy(P(x + Math.sin(rot) * .006, y - Math.cos(rot) * .006, FL + 2.2)); pl.rotation.y = rot; pl.userData.noShadow = true; shell.add(pl);
+  }
+}
+const floorNums = {};
+function floorNumTex(F) {
+  if (floorNums[F]) return floorNums[F];
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 240; const x = cv.getContext('2d');
+  x.fillStyle = '#2d5963'; x.textBaseline = 'alphabetic'; x.textAlign = 'right';
+  x.font = '700 230px "Barlow Condensed", "Barlow", sans-serif'; x.fillText(String(F), 360, 222);
+  x.textAlign = 'left'; x.font = '700 92px "Barlow Condensed", "Barlow", sans-serif'; x.fillText('/F', 372, 222);
+  x.font = '600 70px "Noto Sans TC", "PingFang TC", sans-serif'; x.fillText('樓', 380, 112);
+  const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; return (floorNums[F] = t);
+}
 const corGeo = {};
 function corridorGeo(blk) {
   if (corGeo[blk]) return corGeo[blk];
@@ -3874,14 +4149,14 @@ function corridorGeo(blk) {
     open = next;
   }
   const make = (h, down) => {
-    const pos = [], nor = [], idx = [];
+    const pos = [], nor = [], idx = [], uv = [];
     for (const [x0, x1, y0, y1] of rects) {
       const n = pos.length / 3;
-      for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) { pos.push(x, h, -y); nor.push(0, down ? -1 : 1, 0); }
+      for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) { pos.push(x, h, -y); nor.push(0, down ? -1 : 1, 0); uv.push(x, y); }
       if (down) idx.push(n, n + 2, n + 1, n, n + 3, n + 2); else idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
     }
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
     return g;
   };
   return (corGeo[blk] = { floor: make(-.004, false), ceil: make(2.5, true), rects: rects.length });
@@ -3980,8 +4255,8 @@ function buildCorridor() {
     const rot = Math.atan2(dx, -dy), at = (d, s, h) => P(x + dx * d - dy * s, y + dy * d + dx * s, FL + h);
     const add = (geo, m, d, s, h) => { const o = new THREE.Mesh(geo, m); o.position.copy(at(d, s, h)); o.rotation.y = rot; shell.add(o); return o; };
     add(new THREE.BoxGeometry(1.3, 2.35, .06), CORM.liftFrame, 1.02, 0, 1.175);
-    add(new THREE.BoxGeometry(.5, 2.1, .04), M.steel, 1.06, -.255, 1.05);
-    add(new THREE.BoxGeometry(.5, 2.1, .04), M.steel, 1.06, .255, 1.05);
+    add(new THREE.BoxGeometry(.5, 2.1, .04), CORM.lift, 1.06, -.255, 1.05);
+    add(new THREE.BoxGeometry(.5, 2.1, .04), CORM.lift, 1.06, .255, 1.05);
     add(new THREE.BoxGeometry(.09, .16, .03), M.steel, 1.06, .85, 1.1);
     const sg = signMesh(`${FLOOR}`, .34, .16, '#121a1f', '#ffb547'); sg.position.copy(at(1.075, 0, 2.27)); sg.rotation.y = rot; shell.add(sg);
   }
@@ -3992,6 +4267,7 @@ function buildCorridor() {
     sg.position.copy(P(d.px + d.ox * .005, d.py + d.oy * .005, FL + 2.3)); sg.rotation.y = Math.atan2(d.ox, -d.oy); shell.add(sg);
   }
   buildSigns(blk);
+  buildCorridorFinish(blk);
 }
 // a route along the corridors: breadth-first over the 0.1 m grid kept 0.3 m clear of the walls, then pulled tight so
 // it runs in straight legs
@@ -4149,6 +4425,7 @@ function buildShell() {
     else if (k === 'mull') { box(g, X0, X1, Y0, Y1, 0, o.sill, wm); box(g, X0, X1, Y0, Y1, o.sill, o.head, M.frame); box(g, X0, X1, Y0, Y1, o.head, CEIL, wm); }
     else box(g, X0, X1, Y0, Y1, o.head, CEIL, wm);   // door, open: lintel
   }
+  buildWallTiles(shell);
   // the doors, the front door among them (it opens as you walk out to the corridor or back in)
   buildDoors(shellDoors, PIECES.filter(p => p[0] === 'door').map(p => p.slice(1)), TY.leaves, null);
   // floors and ceilings
@@ -4830,7 +5107,6 @@ function fineFittings(g, rows, common) {
     } else fineRow(g, f);
     used.add(f);
   }
-  fineTiles(g);
 }
 // the fridge and washing machine among the shared furniture
 function fineAppliance(g, f, parts) {
@@ -4930,6 +5206,7 @@ function buildMovable() {
   for (const k of LAYOUT_KEYS) {
     const L = LAYOUTS[k]; clearGroup(LG[k].furn); clearGroup(LG[k].capF);
     furnSet(LG[k].furn, LG[k].capF, L.furn, L.chairs, L.pend, L.parts, style);
+    if (L.furnished) buildSkirting(LG[k].furn, L.parts || []);
   }
   castDirty = shadowDirty = true;
 }
