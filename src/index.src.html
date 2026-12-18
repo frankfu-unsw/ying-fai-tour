@@ -3285,7 +3285,7 @@ function corridorFinish(blk) {
       };
       for (let i = 0; i < n; i++) {
         const t = -len / 2 + (i + .5) * st, px = fx + ax * t, py = fy + ay * t;
-        const ok = (isCor(px + nx * .09, py + ny * .09) || isCor(px + nx * .17, py + ny * .17)) && !inWall(px + nx * .03, py + ny * .03);
+        const ok = [.09, .17, .3, .45].some(d => isCor(px + nx * d, py + ny * d)) && !inWall(px + nx * .03, py + ny * .03);   // further out for the faces in a door's recess
         const acc = !!lobby && px > lobby[0] && px < lobby[1] && py > lobby[2] && py < lobby[3], z0 = ok ? over(px + nx * .1, py + ny * .1) : 0;
         if (ok && run && run[2] === acc && run[3] === z0) run[1] = t + st / 2;
         else { flush(); if (ok) run = [t - st / 2, t + st / 2, acc, z0]; }
