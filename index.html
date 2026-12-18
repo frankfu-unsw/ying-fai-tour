@@ -3916,7 +3916,7 @@ const SURF = (() => {
   T.brushed = tex(256, (x, y) => .9 + .08 * (b1(x, y) - .5) + .03 * (rnd() - .5), 1);
   const lift = (m, t, hex) => { m.map = t; m.color.set(hex).multiplyScalar(1 / t.avg); m.needsUpdate = true; return m; };
   lift(M.wall, T.paint, 0xeeeae2); lift(M.part, T.paint, 0xe6e2d8);
-  lift(M.screed, T.concrete, 0xb4b0a7); lift(M.wood, T.planks, 0xc5a27c);
+  lift(M.screed, T.concrete, 0xb4b0a7); lift(M.wood, T.planks, 0xbca386);
   lift(M.kit, T.kitFloor, 0xd6d0c5); lift(M.bath, T.bathFloor, 0xaeb1ae);
   M.tileK = lift(mat(0xffffff), T.kitWall, 0xf3f2ee); M.tileB = lift(mat(0xffffff), T.bathWall, 0xe7e4de);
   M.skirt = mat(0xf2f0ea);
