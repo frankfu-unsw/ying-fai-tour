@@ -1,4 +1,4 @@
-"""Build the three Ying Fai pages from the page sources and the shared runtime.
+"""Build the Ying Fai page from its source and the shared runtime.
 
   common.js.html   the shared <script> block (window.YF: language, places, roads, buildings)
   *.src.html       each page with %%COMMON%% where the shared block goes
@@ -24,7 +24,7 @@ if (location.hostname === 'yingfai.percy.hk') {{
 }}
 </script>
 """
-for f in ['index.html', 'block-a.html', 'block-b.html']:
+for f in ['index.html']:
     s = open(os.path.join(HERE, f.replace('.html', '.src.html'))).read()
     assert s.count('%%COMMON%%') == 1
     doc = s.replace('%%COMMON%%', common)
@@ -38,6 +38,4 @@ for f in ['index.html', 'block-a.html', 'block-b.html']:
         assert frag.endswith('\n</body>\n</html>\n')
         frag = frag[:-len('\n</body>\n</html>\n')]
         open(os.path.join(ART, f), 'w').write(frag)
-    else:
-        open(os.path.join(ART, f), 'w').write(doc)
     print(f, len(doc))
