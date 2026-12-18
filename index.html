@@ -3920,9 +3920,9 @@ const SURF = (() => {
   lift(M.kit, T.kitFloor, 0xd6d0c5); lift(M.bath, T.bathFloor, 0xaeb1ae);
   M.tileK = lift(mat(0xffffff), T.kitWall, 0xf3f2ee); M.tileB = lift(mat(0xffffff), T.bathWall, 0xe7e4de);
   M.skirt = mat(0xf2f0ea);
-  lift(CORM.floor, T.corFloor, 0xcdc6b9);
+  lift(CORM.floor, T.corFloor, 0xb9b3a8);
   Object.assign(CORM, {
-    paint: lift(mat(0xffffff), T.sand, 0xe6e2d8), accent: lift(mat(0xffffff), T.sand, 0xc7d5d6),
+    paint: lift(mat(0xffffff), T.sand, 0xebe6db), accent: lift(mat(0xffffff), T.sand, 0xc7d5d6),
     skirt: lift(mat(0xffffff), T.corFloor, 0xb3ac9f), lift: lift(mat(0xffffff), T.brushed, 0xd1d5d8),
     leaf: mat(0x86684f), arch: mat(0xe9e5dd), lamp: new THREE.MeshBasicMaterial({ color: 0xfffaee, side: THREE.DoubleSide, clippingPlanes: [CLIP] }), trim: mat(0xd5d4d0, { side: THREE.DoubleSide })
   });
@@ -4014,8 +4014,9 @@ function corridorFinish(blk) {
   const doors = flatDoors(blk);
   const lx = lifts.map(l => l.x), ly = lifts.map(l => l.y);
   const lobby = lifts.length ? [Math.min(...lx) - 1.3, Math.max(...lx) + 1.3, Math.min(...ly) - 1.3, Math.max(...ly) + 1.3] : null;
-  const near = (x, y) => lifts.some(l => Math.abs((x - l.x) * -l.dy + (y - l.y) * l.dx) < .72 && Math.abs((x - l.x) * l.dx + (y - l.y) * l.dy) < .4)
-    || doors.some(d => Math.abs((x - d.cx) * -d.oy + (y - d.cy) * d.ox) < d.wid / 2 + .07 && Math.abs((x - d.cx) * d.ox + (y - d.cy) * d.oy) < d.dep / 2 + .3);
+  // over a lift's doors or a flat's front door only the strip above them is painted (from that height); 0: the full wall
+  const over = (x, y) => lifts.some(l => Math.abs((x - l.x) * -l.dy + (y - l.y) * l.dx) < .68 && Math.abs((x - l.x) * l.dx + (y - l.y) * l.dy) < .4) ? 2.36
+    : doors.some(d => Math.abs((x - d.cx) * -d.oy + (y - d.cy) * d.ox) < d.wid / 2 + .02 && Math.abs((x - d.cx) * d.ox + (y - d.cy) * d.oy) < d.dep / 2 + .15) ? 2.16 : 0;
   const G = { paint: [], accent: [], skirt: [] };
   const quad = (L, x1, y1, x2, y2, nx, ny, off, z0, z1) => {   // a wall panel off the face, facing (nx, ny)
     if ((y2 - y1) * nx - (x2 - x1) * ny < 0) [x1, y1, x2, y2] = [x2, y2, x1, y1];
@@ -4038,17 +4039,17 @@ function corridorFinish(blk) {
       let run = null;
       const flush = () => {
         if (!run) return;
-        const [t0, t1, acc] = run, x1 = fx + ax * t0, y1 = fy + ay * t0, x2 = fx + ax * t1, y2 = fy + ay * t1;
-        quad(acc ? G.accent : G.paint, x1, y1, x2, y2, nx, ny, .002, .1, 2.5);
-        quad(G.skirt, x1, y1, x2, y2, nx, ny, .012, 0, .1); top(G.skirt, x1, y1, x2, y2, nx, ny, .002, .012, .1);
+        const [t0, t1, acc, z0] = run, x1 = fx + ax * t0, y1 = fy + ay * t0, x2 = fx + ax * t1, y2 = fy + ay * t1;
+        quad(acc ? G.accent : G.paint, x1, y1, x2, y2, nx, ny, .002, z0 || .1, 2.5);
+        if (!z0) { quad(G.skirt, x1, y1, x2, y2, nx, ny, .012, 0, .1); top(G.skirt, x1, y1, x2, y2, nx, ny, .002, .012, .1); }
         run = null;
       };
       for (let i = 0; i < n; i++) {
         const t = -len / 2 + (i + .5) * st, px = fx + ax * t, py = fy + ay * t;
-        const ok = (isCor(px + nx * .09, py + ny * .09) || isCor(px + nx * .17, py + ny * .17)) && !inWall(px + nx * .03, py + ny * .03) && !near(px + nx * .1, py + ny * .1);
-        const acc = !!lobby && px > lobby[0] && px < lobby[1] && py > lobby[2] && py < lobby[3];
-        if (ok && run && run[2] === acc) run[1] = t + st / 2;
-        else { flush(); if (ok) run = [t - st / 2, t + st / 2, acc]; }
+        const ok = (isCor(px + nx * .09, py + ny * .09) || isCor(px + nx * .17, py + ny * .17)) && !inWall(px + nx * .03, py + ny * .03);
+        const acc = !!lobby && px > lobby[0] && px < lobby[1] && py > lobby[2] && py < lobby[3], z0 = ok ? over(px + nx * .1, py + ny * .1) : 0;
+        if (ok && run && run[2] === acc && run[3] === z0) run[1] = t + st / 2;
+        else { flush(); if (ok) run = [t - st / 2, t + st / 2, acc, z0]; }
       }
       flush();
     }
