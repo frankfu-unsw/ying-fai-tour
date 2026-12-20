@@ -525,8 +525,8 @@ window.YF = (() => {
       // ---- textures, in metres (the deck's uv repeat is 4 m)
       const paveTex = canvasTex(256, 256, (g, w, h) => {
         // 0.5 x 0.25 m concrete pavers in a running bond, warm grey and beige
-        const C = ['#d9d2c4', '#d2cab9', '#ded8cc', '#cdc5b3', '#d6cfbf', '#e1dbcf'];
-        g.fillStyle = '#bdb4a2'; g.fillRect(0, 0, w, h);
+        const C = ['#bcb8ad', '#b3aea3', '#c3bfb5', '#aba69b', '#b8b3a8', '#c8c4ba'];
+        g.fillStyle = '#8f8b82'; g.fillRect(0, 0, w, h);
         for (let r = 0; r < 16; r++) for (let q = -1; q < 8; q++) {
           const x = q * 32 + (r % 2 ? 16 : 0); g.fillStyle = C[Math.floor(rnd() * C.length)]; g.fillRect(x + 1, r * 16 + 1, 31, 15);
         }
@@ -534,48 +534,53 @@ window.YF = (() => {
       });
       const gpaveTex = canvasTex(256, 256, (g, w, h) => {
         // the 1/F garden: 0.5 m squares in a two-tone basket weave, with a darker band every 2 m
-        g.fillStyle = '#b8a487'; g.fillRect(0, 0, w, h);
+        g.fillStyle = '#9f9384'; g.fillRect(0, 0, w, h);
         for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
-          g.fillStyle = (i + j) % 2 ? '#d8c5a8' : '#cdb594'; g.fillRect(i * 32 + 1, j * 32 + 1, 30, 30);
+          g.fillStyle = (i + j) % 2 ? '#c0b3a1' : '#b1a38f'; g.fillRect(i * 32 + 1, j * 32 + 1, 30, 30);
           g.fillStyle = 'rgba(255,255,255,.12)'; if ((i + j) % 2) g.fillRect(i * 32 + 1, j * 32 + 15, 30, 2); else g.fillRect(i * 32 + 15, j * 32 + 1, 2, 30);
         }
-        g.fillStyle = '#a99273'; g.fillRect(0, 0, w, 3); g.fillRect(0, 128, w, 3); g.fillRect(0, 0, 3, h); g.fillRect(128, 0, 3, h);
+        g.fillStyle = '#8d8172'; g.fillRect(0, 0, w, 3); g.fillRect(0, 128, w, 3); g.fillRect(0, 0, 3, h); g.fillRect(128, 0, 3, h);
       });
       const evaTex = canvasTex(128, 128, (g, w, h) => {
         // the emergency vehicle access: grey 0.5 m slabs
         g.fillStyle = '#a7a39b'; g.fillRect(0, 0, w, h);
-        for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const v = 176 + Math.floor(rnd() * 14); g.fillStyle = `rgb(${v},${v - 3},${v - 9})`; g.fillRect(i * 16 + 1, j * 16 + 1, 15, 15); }
+        for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const v = 158 + Math.floor(rnd() * 14); g.fillStyle = `rgb(${v},${v - 3},${v - 9})`; g.fillRect(i * 16 + 1, j * 16 + 1, 15, 15); }
       });
       const lawnTex = canvasTex(256, 256, (g, w, h) => {
-        g.fillStyle = '#7aa452'; g.fillRect(0, 0, w, h);
-        for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,220,.06)' : 'rgba(0,40,0,.05)'; g.fillRect(i * 64, 0, 64, h); }
+        g.fillStyle = '#6c9547'; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,220,.035)' : 'rgba(0,40,0,.03)'; g.fillRect(i * 64, 0, 64, h); }
         for (let i = 0; i < 2600; i++) { const v = rnd(); g.fillStyle = v < .5 ? 'rgba(70,110,40,.35)' : v < .8 ? 'rgba(150,190,100,.35)' : 'rgba(110,90,50,.18)'; g.fillRect(rnd() * w, rnd() * h, 2, 2); }
+      });
+      // the green roofs: low sedum and grasses, mottled, no mowing stripes
+      const sedumTex = canvasTex(128, 128, (g, w, h) => {
+        g.fillStyle = '#7a9852'; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 1600; i++) { const v = rnd(); g.fillStyle = v < .35 ? 'rgba(98,130,62,.5)' : v < .65 ? 'rgba(160,180,95,.45)' : v < .85 ? 'rgba(150,120,80,.3)' : 'rgba(190,170,90,.35)'; g.fillRect(rnd() * w, rnd() * h, 3, 3); }
       });
       const hedgeTex = canvasTex(64, 64, (g, w, h) => {
         g.fillStyle = '#4d7a35'; g.fillRect(0, 0, w, h);
         for (let i = 0; i < 500; i++) { const v = rnd(); g.fillStyle = v < .4 ? '#3c652a' : v < .75 ? '#5f8f42' : '#6f9e4c'; g.fillRect(rnd() * w, rnd() * h, 3, 2); }
       });
       const playTex = canvasTex(128, 128, (g, w, h) => {
-        g.fillStyle = '#ead98f'; g.fillRect(0, 0, w, h);
+        g.fillStyle = '#dac57a'; g.fillRect(0, 0, w, h);
         for (let i = 0; i < 1400; i++) { const v = rnd(); g.fillStyle = v < .5 ? 'rgba(190,160,70,.35)' : v < .85 ? 'rgba(255,250,220,.45)' : 'rgba(120,150,170,.35)'; g.fillRect(rnd() * w, rnd() * h, 1.5, 1.5); }
       });
       const plazaTex = (() => {
         const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
         // the paved circle: rings of granite setts round a compass rose, as on the model
-        g.fillStyle = '#d8d0c0'; g.fillRect(0, 0, 256, 256);
+        g.fillStyle = '#c6bdac'; g.fillRect(0, 0, 256, 256);
         const ring = (r, col, wd) => { g.strokeStyle = col; g.lineWidth = wd; g.beginPath(); g.arc(128, 128, r, 0, 7); g.stroke(); };
-        for (let r = 124; r > 20; r -= 12) ring(r, r % 24 ? '#c9bfab' : '#e3dccf', 9);
+        for (let r = 124; r > 20; r -= 12) ring(r, r % 24 ? '#b5aa95' : '#d3cbbd', 9);
         ring(126, '#9c9384', 4); ring(84, '#a99f8f', 5); ring(40, '#a99f8f', 4);
-        g.fillStyle = '#b9ae99'; g.beginPath();
+        g.fillStyle = '#a29681'; g.beginPath();
         for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, r = i % 2 ? 22 : 78; g.lineTo(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); }
-        g.closePath(); g.fill(); g.fillStyle = '#e6dfd2'; g.beginPath(); g.arc(128, 128, 12, 0, 7); g.fill();
+        g.closePath(); g.fill(); g.fillStyle = '#d6cfc2'; g.beginPath(); g.arc(128, 128, 12, 0, 7); g.fill();
         const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
       })();
       Object.assign(M, {
         pave: lam({ map: paveTex }), gpave: lam({ map: gpaveTex }), eva: lam({ map: evaTex }), lawn: lam({ map: lawnTex }),
-        hedge: lam({ map: hedgeTex }), playSurf: lam({ map: playTex }), plaza: lam({ map: plazaTex }),
-        kerb: lam({ color: 0xe8e2d5, side: THREE.DoubleSide }), white: lam({ color: 0xf1eee7, side: THREE.DoubleSide }),
-        glassRoof: lam({ color: 0xc4dbe2, side: THREE.DoubleSide }), timber: lam({ color: 0xc9a267 }), steel: lam({ color: 0x8e9599 }),
+        hedge: lam({ map: hedgeTex }), sedum: lam({ map: sedumTex }), playSurf: lam({ map: playTex }), plaza: lam({ map: plazaTex }),
+        kerb: lam({ color: 0xd9d3c6, side: THREE.DoubleSide }), white: lam({ color: 0xe6e3dc, side: THREE.DoubleSide }),
+        glassRoof: lam({ color: 0xa7c4cf, side: THREE.DoubleSide }), timber: lam({ color: 0xc9a267 }), steel: lam({ color: 0x8e9599 }),
         asphalt: lam({ color: 0x5f615f }), tunnel: lam({ color: 0x23272b }), roofGrey: lam({ color: 0x9a968e }),
         trunk: lam({ color: 0x7d6550 }), palmTrunk: lam({ color: 0x9a8669 }),
         leaf: lam({ color: 0xffffff }), frond: lam({ color: 0xffffff, side: THREE.DoubleSide }),
@@ -781,14 +786,14 @@ window.YF = (() => {
           quad(Gp, x1, y1, x2, y2, top, top + .45, 0, 1, 0, 1);
         }
         flat(Gr, p, top + .3);
-        base.add(mesh(Gw, M.lobby), mesh(Gr, M.lawn), mesh(Gp, M.kerb));
+        base.add(mesh(Gw, M.lobby), mesh(Gr, M.sedum), mesh(Gp, M.kerb));
       }
       // ---- the covered walkways: a slab on slim columns, green on top
       for (const w of GD.walk) {
         const [, , l, wd, a] = w, Gs = Geo(), Gr = Geo(), H = 3.2;
         addBox(Gs, w, Z + H, Z + H + .35);
         flat(Gr, rectPts([w[0], w[1], l - .3, wd - .3, a]), Z + H + .37);
-        base.add(mesh(Gs, M.white), mesh(Gr, M.lawn));
+        base.add(mesh(Gs, M.white), mesh(Gr, M.sedum));
         const n = Math.max(2, Math.round(l / 4));
         for (let i = 0; i <= n; i++) for (const v of [-wd / 2 + .3, wd / 2 - .3]) { const [x, y] = along(w, -l / 2 + .3 + i * (l - .6) / n, v); cube(M.white, x, y, Z, .3, .3, H, a); }
       }

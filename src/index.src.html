@@ -1912,15 +1912,18 @@ function buildMesh(g, isFar, canopy) {
   geo.setIndex(idx); geo.computeVertexNormals();
   return geo;
 }
-const terrMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+const terrMat = siteCut(new THREE.MeshLambertMaterial({ vertexColors: true }), 'low');
+// terrain shadows: the same cut, so the hidden ground over the deck casts no shadow on it
+const terrDepth = siteCut(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), 'low');
 const farMesh = new THREE.Mesh(new THREE.BufferGeometry(), terrMat), nearMesh = new THREE.Mesh(new THREE.BufferGeometry(), terrMat);
+farMesh.customDepthMaterial = nearMesh.customDepthMaterial = terrDepth;
 scene.add(farMesh, nearMesh);
 let builtCanopy = -1;
 function rebuildTerrain() {
   const c = st.trees ? 10 : 0; if (c === builtCanopy) return; builtCanopy = c;
   farMesh.geometry.dispose(); nearMesh.geometry.dispose();
   farMesh.geometry = buildMesh(FAR, true, c); nearMesh.geometry = buildMesh(NEAR, false, c);
-  buildWideMesh(c);
+  buildWideMesh(c); buildRetain(c);
 }
 // main roads (shared with the other pages): true width and asphalt grey when you look out, map style from the dollhouse
 const surfH = YF.surfaceH(NEAR, FAR, samp, inNearInterior);
@@ -2002,7 +2005,7 @@ async function loadImageData(url) {
   const im = await createImageBitmap(await r.blob()), c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
   const g = c.getContext('2d'); g.drawImage(im, 0, 0); return g.getImageData(0, 0, im.width, im.height).data;
 }
-const wideMesh = new THREE.Mesh(new THREE.BufferGeometry(), terrMat); wideMesh.visible = false; scene.add(wideMesh);
+const wideMesh = new THREE.Mesh(new THREE.BufferGeometry(), terrMat); wideMesh.customDepthMaterial = terrDepth; wideMesh.visible = false; scene.add(wideMesh);
 let WIDE_ROADS = [], WIDE_TUNNELS = [], wideLand = null;
 async function loadWide() {
   if (WIDE.state !== 'idle') return; WIDE.state = 'loading'; hud();
@@ -2376,14 +2379,19 @@ function viewUpdate() {
 // the estate's lot as a shader test: the 3D model is cut away inside it (the photos predate the towers), and in its
 // place the page's own platform shows
 const SITE_N = YF.SITE.pts.length, SITE_U = { value: YF.SITE.pts.map(([x, y]) => new THREE.Vector2(x, y)) };
-function siteCut(m, keepInside) {
+// keep: true draws only inside the lot, false only outside it, 'low' everything except what stands above the podium
+// deck inside it, and 'inlow' only what lies inside the lot and below the deck (the drawn terrain and the photos on it are interpolated over 30 m and more, and would
+// otherwise bury the narrow east wing of the deck)
+function siteCut(m, keep) {
   m.onBeforeCompile = sh => {
     sh.uniforms.uSite = SITE_U;
-    sh.vertexShader = 'varying vec2 vSiteXY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvSiteXY = (modelMatrix * vec4(transformed, 1.0)).xz * vec2(1.0, -1.0);');
-    sh.fragmentShader = `varying vec2 vSiteXY;\nuniform vec2 uSite[${SITE_N}];\nbool inSite(vec2 p) { bool c = false; vec2 b = uSite[${SITE_N - 1}]; for (int i = 0; i < ${SITE_N}; i++) { vec2 a = uSite[i]; if ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) c = !c; b = a; } return c; }\n`
-      + sh.fragmentShader.replace('void main() {', `void main() {\n if (inSite(vSiteXY) != ${keepInside ? 'true' : 'false'}) discard;`);
+    sh.vertexShader = 'varying vec3 vSiteP;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvSiteP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    const IN = 'inSite(vec2(vSiteP.x, -vSiteP.z))', UP = `vSiteP.y > ${(YF.DECK - 1).toFixed(2)}`;
+    const test = keep === 'low' ? `${IN} && ${UP}` : keep === 'inlow' ? `!${IN} || ${UP}` : `${IN} != ${keep ? 'true' : 'false'}`;
+    sh.fragmentShader = `varying vec3 vSiteP;\nuniform vec2 uSite[${SITE_N}];\nbool inSite(vec2 p) { bool c = false; vec2 b = uSite[${SITE_N - 1}]; for (int i = 0; i < ${SITE_N}; i++) { vec2 a = uSite[i]; if ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) c = !c; b = a; } return c; }\n`
+      + sh.fragmentShader.replace('void main() {', `void main() {\n if (${test}) discard;`);
   };
-  m.customProgramCacheKey = () => 'site' + (keepInside ? 1 : 0);
+  m.customProgramCacheKey = () => 'site' + keep;
   return m;
 }
 
@@ -2438,7 +2446,7 @@ function aqBuild(t) {
   if (t.mesh) { t.mesh.geometry.dispose(); t.mesh.geometry = g; }
   else {
     const tex = new THREE.Texture(t.img); tex.needsUpdate = true; tex.anisotropy = 4; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
-    const m = aqMat.clone(); m.map = tex;
+    const m = siteCut(aqMat.clone(), 'low'); m.map = tex;
     t.mesh = new THREE.Mesh(g, m); t.mesh.matrixAutoUpdate = false; t.mesh.userData.noShadow = true; t.mesh.visible = false; aqGrp.add(t.mesh);
   }
   t.lo = lo - drop; t.hi = hi; t.canopy = canopy;
@@ -2781,7 +2789,7 @@ const t3Covers = () => T3.state === 'ready' && t3Grp.children.some(g => g.visibl
 
 // ---- which layers show ----
 // the page's own platform, alone, under the 3D model (which is cut away over the lot)
-const siteMat = siteCut(new THREE.MeshLambertMaterial({ vertexColors: true }), true);
+const siteMat = siteCut(new THREE.MeshLambertMaterial({ vertexColors: true }), 'inlow');
 let mapLayersKey = '';
 // run after the roads and buildings have set themselves for the frame
 function mapLayers() {
@@ -3055,6 +3063,42 @@ const M = {
 // the podium deck. On the floor on show the tower is left open where the flat is, so its own walls and windows show;
 // in the dollhouse everything is clipped at chest height like the flat.
 const est = YF.makeEstate(THREE, P, { clip: [CLIP], fins: true }); scene.add(est.group);
+// retaining walls round the lot: where the drawn ground just outside stands above the podium deck, a board-marked
+// concrete wall rises from the deck to meet it (the ground over the deck inside the lot is cut away in its shader, see
+// siteCut; the terrain grids are 30 m and more, so without the cut the hillside would bury the deck's narrow east wing)
+const retainMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, clippingPlanes: [CLIP], map: (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  g.fillStyle = '#b4ad9e'; g.fillRect(0, 0, 64, 64);
+  for (let i = 0; i < 160; i++) { g.fillStyle = Math.random() < .5 ? 'rgba(120,112,98,.18)' : 'rgba(220,214,200,.2)'; g.fillRect(Math.random() * 64, Math.random() * 64, 6, 1); }
+  g.fillStyle = 'rgba(90,84,72,.35)'; for (let v = 0; v < 64; v += 16) g.fillRect(0, v, 64, 1);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+})() });
+est.M.retain = retainMat;
+let retainMesh = null;
+function buildRetain(c) {
+  const S = YF.SITE.pts, D = YF.DECK, pos = [], nor = [], uv = [], idx = [];
+  for (let i = 0; i < S.length; i++) {
+    const [x0, y0] = S[i], [x1, y1] = S[(i + 1) % S.length], L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(L / 1.5));
+    const nx = -(y1 - y0) / L, ny = (x1 - x0) / L;
+    let prev = null;
+    for (let k = 0; k <= n; k++) {
+      const x = x0 + (x1 - x0) * k / n, y = y0 + (y1 - y0) * k / n, cur = [x, y, Math.max(D, surfH(x, y, c)), L * k / n];
+      if (prev && Math.max(prev[2], cur[2]) > D + .05) {
+        const b = pos.length / 3;
+        for (const [q, z] of [[prev, D - .05], [cur, D - .05], [cur, cur[2] + .05], [prev, prev[2] + .05]]) {
+          const p = P(q[0], q[1], z); pos.push(p.x, p.y, p.z); nor.push(nx, 0, -ny); uv.push(q[3] / 2, (z - D) / 2);
+        }
+        idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+      }
+      prev = cur;
+    }
+  }
+  if (retainMesh) { est.base.remove(retainMesh); retainMesh.geometry.dispose(); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  retainMesh = new THREE.Mesh(g, retainMat); est.base.add(retainMesh); castDirty = shadowDirty = true;
+}
 function box(g, X0, X1, Y0, Y1, z0, z1, m, abs) {
   const sx = (X1 - X0) / 1000, sy = (Y1 - Y0) / 1000, sz = z1 - z0;
   if (sx <= 0 || sy <= 0 || sz <= 0) return null;
