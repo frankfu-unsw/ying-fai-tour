@@ -110,8 +110,6 @@ h2 { font-family: var(--f-display); font-weight: 700; font-size: 22px; line-heig
 .seg.four button { padding: 7px 4px; line-height: 1.15; text-wrap: balance; }
 .seg.four button small { display: block; font-weight: 400; font-size: 11.5px; opacity: .78; margin-top: 2px; }
 .ldesc { margin: 0; font-size: 14px; color: var(--ink-2); }
-.fnote { margin-top: 10px; padding: 8px 10px; background: rgba(196, 110, 79, .09); border-left: 3px solid #c46e4f; font-size: 13px; }
-.fnote button, .fnote a { font: inherit; font-weight: 600; color: inherit; background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
 .keyform { display: flex; gap: 6px; }
 .keyform[hidden] { display: none; }
 .keyform input { flex: 1; min-width: 0; font: 15px/1.2 var(--f-data); padding: 9px 10px; border: 1px solid var(--rule); border-radius: 3px; background: var(--panel); color: var(--ink); }
@@ -407,11 +405,10 @@ svg.sscale { height: 11px; margin-top: 3px; }
       <p class="ldesc" id="ldesc"></p>
       <div class="checks">
         <label class="check"><input type="checkbox" id="furn" checked> <span data-zh="家具">Furniture</span></label>
-        <label class="check"><input type="checkbox" id="doorsChk" checked> <span data-zh="門（行近時自動打開）">Doors (they open as you walk up to them)</span></label>
+        <label class="check"><input type="checkbox" id="doorsChk"> <span data-zh="門（行近時自動打開）">Doors (they open as you walk up to them)</span></label>
         <label class="check"><input type="checkbox" id="trees"> <span data-zh="山上加10米高樹木">10 m of trees on the hills</span></label>
         <label class="check"><input type="checkbox" id="snapChk"> <span data-zh="拉遠時自動飛到周邊景觀">Jump to the area view when zooming out</span></label>
       </div>
-      <p class="ldesc fnote" id="furnNote" hidden></p>
     </div>
 
     <div class="ctl" id="mapCtl">
@@ -2513,7 +2510,7 @@ function stopFor(id, layout) {
 }
 
 // ---------------- state ----------------
-const st = { layout: TY.def, furn: true, doors: true, trees: false, mode: 'doll', stop: 'doll' };
+const st = { layout: TY.def, furn: true, doors: false, trees: false, mode: 'doll', stop: 'doll' };
 const cs = { x: 0, y: 0, yaw: 90, pitch: -6 };   // walking eye
 [cs.x, cs.y] = W2(1050, 5250);
 
@@ -4547,13 +4544,14 @@ function chair(g, c) {
     mesh.position.copy(PW(cx + u[0] * o, cy + u[1] * o, FL + (z0 + z1) / 2)); mesh.rotation.y = yaw; g.add(mesh);
   }
 }
-// ---------------- trial furniture styles (flat A2 only) ----------------
-// Two ways of making the furniture look better, a floor apart so they can be compared: on 39/F the same pieces
-// hand-built finer ('fine': rounded edges, wood grain and fabric weave, a soft room light for sheen, soft shadows
-// underneath); on 38/F ready-made models ('kit': KayKit Furniture Bits by Kay Lousberg, CC0, recoloured to the flat's
-// palette by tools/models/kaykit_pack.py and stretched onto each piece's footprint). Everywhere else: the plain boxes.
-const FSTYLE_TRIAL = { A2: { 39: 'fine', 38: 'kit' } };
-const furnStyle = () => (FSTYLE_TRIAL[FLAT.id] || {})[FLOOR] || 'plain';
+// ---------------- furniture styles ----------------
+// Every flat is furnished 'fine': rounded edges, wood grain and fabric weave, a soft room light for sheen, soft shadows
+// underneath, and the kitchen and bathroom fittings, cabinets and appliances drawn in detail. The two styles it was
+// trialled against are kept: 'plain' (boxes) and 'kit' (ready-made models: KayKit Furniture Bits by Kay Lousberg, CC0,
+// recoloured to the flat's palette by tools/models/kaykit_pack.py and stretched onto each piece's footprint); either can
+// be set for a flat and floor in FSTYLE, e.g. { A2: { 38: 'kit' } }.
+const FSTYLE = {};
+const furnStyle = () => (FSTYLE[FLAT.id] || {})[FLOOR] || 'fine';
 
 // A layout's furniture rows grouped into pieces: a row drawn on the plan starts one and the rows after it belong to it
 // (a rug is a piece of its own), then what each piece is, from its rows
@@ -5971,17 +5969,6 @@ function drawLayoutButtons() {
   $('lays').innerHTML = LAYOUT_KEYS.map(k => `<button data-l="${k}" aria-pressed="${k === st.layout}">${tr(LAYOUTS[k].name)}<small>${tr(LAYOUTS[k].sub)}</small></button>`).join('');
   $('lays').querySelectorAll('button').forEach(b => b.onclick = () => setLayout(b.dataset.l));
   $('ldesc').textContent = tr(LAYOUTS[st.layout].desc);
-  // the furniture trial on flat A2: what this floor shows, and a jump to the other one
-  const fs = furnStyle(), fn = $('furnNote');
-  fn.hidden = fs === 'plain' || !LAYOUTS[st.layout].furnished || !st.furn;
-  fn.innerHTML = fs === 'fine'
-    ? T('<b>Furniture trial:</b> on this floor the furniture is drawn finer, with rounded edges, wood grain and fabric, a soft sheen and soft shadows. <button data-f="38">See 38/F</button> for ready-made 3D models instead.',
-        '<b>家具試驗：</b>這一層的家具畫得更精細：圓角、木紋和布紋、柔和光澤和陰影。<button data-f="38">看 38 樓</button>改用現成 3D 模型的版本。')
-    : fs === 'kit'
-    ? T('<b>Furniture trial:</b> on this floor the furniture is ready-made 3D models (<a href="https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0" target="_blank" rel="noopener">KayKit Furniture Bits</a> by Kay Lousberg, CC0), recoloured and sized to each piece. The round dining table and the kitchen and bathroom are still drawn. <button data-f="39">See 39/F</button> for the finer drawn furniture.',
-        '<b>家具試驗：</b>這一層的家具是現成 3D 模型（Kay Lousberg 的 <a href="https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0" target="_blank" rel="noopener">KayKit Furniture Bits</a>，CC0），已改色並按每件家具的尺寸放置。圓餐枱和廚房、浴室仍是自繪。<button data-f="39">看 39 樓</button>更精細的自繪家具。')
-    : '';
-  fn.querySelectorAll('button').forEach(b => b.onclick = () => setFloor(+b.dataset.f));
 }
 function applyLayout() {
   setVis();
