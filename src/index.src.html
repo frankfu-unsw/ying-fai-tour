@@ -2379,16 +2379,19 @@ function viewUpdate() {
 // the estate's lot as a shader test: the 3D model is cut away inside it (the photos predate the towers), and in its
 // place the page's own platform shows
 const SITE_N = YF.SITE.pts.length, SITE_U = { value: YF.SITE.pts.map(([x, y]) => new THREE.Vector2(x, y)) };
-// keep: true draws only inside the lot, false only outside it, 'low' everything except what stands above the podium
-// deck inside it, and 'inlow' only what lies inside the lot and below the deck (the drawn terrain and the photos on it are interpolated over 30 m and more, and would
+// the run-in from Ying Yip Road to the driveway, just outside the lot: the ground is cut away under it too (set in
+// buildRetain)
+const RUN_U = { value: [0, 0, 0, 0].map(() => new THREE.Vector2(1e5, 1e5)) };
+// keep: true draws only inside the lot, false only outside it, 'low' everything except what stands inside it higher
+// than 6.5 m below the podium deck (the driveway runs 4 m below the deck), and 'inlow' only what lies inside the lot and below the deck (the drawn terrain and the photos on it are interpolated over 30 m and more, and would
 // otherwise bury the narrow east wing of the deck)
 function siteCut(m, keep) {
   m.onBeforeCompile = sh => {
-    sh.uniforms.uSite = SITE_U;
+    sh.uniforms.uSite = SITE_U; sh.uniforms.uRun = RUN_U;
     sh.vertexShader = 'varying vec3 vSiteP;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvSiteP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    const IN = 'inSite(vec2(vSiteP.x, -vSiteP.z))', UP = `vSiteP.y > ${(YF.DECK - 1).toFixed(2)}`;
-    const test = keep === 'low' ? `${IN} && ${UP}` : keep === 'inlow' ? `!${IN} || ${UP}` : `${IN} != ${keep ? 'true' : 'false'}`;
-    sh.fragmentShader = `varying vec3 vSiteP;\nuniform vec2 uSite[${SITE_N}];\nbool inSite(vec2 p) { bool c = false; vec2 b = uSite[${SITE_N - 1}]; for (int i = 0; i < ${SITE_N}; i++) { vec2 a = uSite[i]; if ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) c = !c; b = a; } return c; }\n`
+    const IN = 'inSite(vec2(vSiteP.x, -vSiteP.z))', UP = `vSiteP.y > ${(YF.DECK - 6.5).toFixed(2)}`;
+    const test = keep === 'low' ? `(${IN} && ${UP}) || (inRun(vec2(vSiteP.x, -vSiteP.z)) && vSiteP.y > 40.0)` : keep === 'inlow' ? `!${IN} || ${UP}` : `${IN} != ${keep ? 'true' : 'false'}`;
+    sh.fragmentShader = `varying vec3 vSiteP;\nuniform vec2 uSite[${SITE_N}];\nbool inSite(vec2 p) { bool c = false; vec2 b = uSite[${SITE_N - 1}]; for (int i = 0; i < ${SITE_N}; i++) { vec2 a = uSite[i]; if ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) c = !c; b = a; } return c; }\nuniform vec2 uRun[4];\nbool inRun(vec2 p) { bool c = false; vec2 b = uRun[3]; for (int i = 0; i < 4; i++) { vec2 a = uRun[i]; if ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) c = !c; b = a; } return c; }\n`
       + sh.fragmentShader.replace('void main() {', `void main() {\n if (${test}) discard;`);
   };
   m.customProgramCacheKey = () => 'site' + keep;
@@ -3074,7 +3077,8 @@ const retainMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, clippi
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 })() });
 est.M.retain = retainMat;
-let retainMesh = null;
+let retainMesh = null, apronMesh = null;
+const apronMat = new THREE.MeshLambertMaterial({ color: 0x5b5e60, side: THREE.DoubleSide, clippingPlanes: [CLIP] }); est.M.apron = apronMat;
 function buildRetain(c) {
   const S = YF.SITE.pts, D = YF.DECK, pos = [], nor = [], uv = [], idx = [];
   for (let i = 0; i < S.length; i++) {
@@ -3097,7 +3101,21 @@ function buildRetain(c) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-  retainMesh = new THREE.Mesh(g, retainMat); est.base.add(retainMesh); castDirty = shadowDirty = true;
+  retainMesh = new THREE.Mesh(g, retainMat); est.base.add(retainMesh);
+  // the run-in: asphalt from the driveway's mouth out to Ying Yip Road, flaring at the kerb (the drawn roads stand 1.9 m
+  // over the ground grid, so its far edge does too); the ground under it is cut away (RUN_U)
+  // (u points from the mouth to the road's centreline, r along the road; the mouth is at 48.7 mPD, see zLow in common)
+  const [A, B] = YF.GARDEN.drive.low, z0 = 48.7, ux = .4, uy = -.916, L = 12.2, rx = .916, ry = .4, NS = 8, apos = [], aidx = [];
+  const far = [[A[0] + ux * L - rx * 3, A[1] + uy * L - ry * 3], [B[0] + ux * L + rx * 3, B[1] + uy * L + ry * 3]], zf = far.map(q => surfH(...q, c) + 1.88);
+  for (let i = 0; i <= NS; i++) for (const [k, E] of [[0, A], [1, B]]) {
+    const t = i / NS, x = E[0] + (far[k][0] - E[0]) * t, y = E[1] + (far[k][1] - E[1]) * t, z = z0 + (zf[k] - z0) * t, p = P(x, y, z);
+    apos.push(p.x, p.y, p.z); if (i) aidx.push(2 * i - 2, 2 * i, 2 * i + 1, 2 * i - 2, 2 * i + 1, 2 * i - 1);
+  }
+  [A, far[0], far[1], B].forEach(([x, y], k) => RUN_U.value[k].set(x, y));
+  const ag = new THREE.BufferGeometry(); ag.setAttribute('position', new THREE.Float32BufferAttribute(apos, 3)); ag.setIndex(aidx); ag.computeVertexNormals();
+  if (apronMesh) { est.base.remove(apronMesh); apronMesh.geometry.dispose(); }
+  apronMesh = new THREE.Mesh(ag, apronMat); est.base.add(apronMesh);
+  castDirty = shadowDirty = true;
 }
 function box(g, X0, X1, Y0, Y1, z0, z1, m, abs) {
   const sx = (X1 - X0) / 1000, sy = (Y1 - Y0) / 1000, sz = z1 - z0;
