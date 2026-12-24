@@ -5883,6 +5883,15 @@ function facingAt(ids) {
   }
   return best;
 }
+// the sun reaching any of the flat's windows (all of them, whichever plan's rows they fall in), through a day
+function flatSun(dayKey) {
+  const D = sunDate(dayKey), key = [FLAT.id, FLOOR, D.ms, st.trees, WIDE.ver, 'any'].join('|');
+  if (sunCache[key]) return sunCache[key];
+  sunGeometry();
+  const hor = horizon(), ws = Object.values(SUNWIN), on = [];
+  for (let t = SUN_T0; t <= SUN_T1; t += SUN_DT) { const sn = sunAt(D.ms + (t - 480) * 6e4); on.push(ws.some(w => winLit(w, sn, hor))); }
+  return (sunCache[key] = spansOf(on).filter(([a, b]) => b - a >= 6));
+}
 function union(sp) {
   const out = [];
   for (const [a, b] of sp.slice().sort((p, q) => p[0] - q[0])) { if (out.length && a <= out[out.length - 1][1]) out[out.length - 1][1] = Math.max(out[out.length - 1][1], b); else out.push([a, b]); }
@@ -5905,8 +5914,8 @@ function figures(layout) {
     view: viewMix(ids(only)), facing: facingAt(ids(only))
   }));
   // the main view: the living room's most open window
-  const any = k => union(D[k].rows.flatMap(r => r.spans)), liv = rows.filter(r => r.role === 'living'), main = (liv.length ? liv : rows).reduce((m, r) => (!m || r.view.sky > m.view.sky ? r : m), null);
-  const flat = { sea: Math.max(0, ...rows.map(r => r.deg || 0)), dec: hrsIn(any('dec')), pm: hrsIn(any('jun'), 780), sky: main ? main.view.sky : 0 };
+  const liv = rows.filter(r => r.role === 'living'), main = (liv.length ? liv : rows).reduce((m, r) => (!m || r.view.sky > m.view.sky ? r : m), null);
+  const flat = { sea: Math.max(0, ...rows.map(r => r.deg || 0)), dec: hrsIn(flatSun('dec')), pm: hrsIn(flatSun('jun'), 780), sky: main ? main.view.sky : 0 };
   return (figCache[key] = { rows, flat });
 }
 // the figures used to compare flats: each flat as handed over (its bare plan), so added partitions don't count
