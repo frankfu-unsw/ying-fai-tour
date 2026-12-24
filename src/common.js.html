@@ -1028,7 +1028,9 @@ window.YF = (() => {
   }
   // a small plan of the whole floor: every flat (yours picked out, each one tappable), the lift banks, the lift lobby and
   // the refuse room, with straight-line distances from your front door
-  function keyPlan(flatId, F) {
+  // paint (optional) colours every flat for comparing them: paint(no) gives { fill, txt, title } or null (no figure);
+  // the lifts and refuse room are then left as a plain outline
+  function keyPlan(flatId, F, paint) {
     const K = FLATKEY[flatId], B = BLOCKS[K.block], f = B.foot, PL = PLAN[K.block];
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [x, y] of f) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     const pad = 4, W = x1 - x0 + 2 * pad, H = y1 - y0 + 2 * pad + 6;
@@ -1040,9 +1042,23 @@ window.YF = (() => {
     s += `<polygon class="kp-foot" points="${pts(f)}"/>`;
     for (const no of FLAT_NOS) {
       const fl = PL.f[no], fr = flatFrame(K.block, no), me = no === K.no;
-      s += `<g class="kp-flat${me ? ' me' : ''}" data-f="${K.block}${no}"><title>${t('Flat ' + no, no + '室')}</title>`;
-      for (const [, X0, X1, Y0, Y1] of fl.f) s += `<polygon class="${me ? 'kp-mine' : 'kp-sib'}" points="${pts([[X0, Y0], [X1, Y0], [X1, Y1], [X0, Y1]].map(([a, b]) => toWorld(fr, a, b)))}"/>`;
-      s += `<text class="kp-t kp-no${me ? ' kp-tm' : ''}" x="${X(fl.lb[0])}" y="${(+Y(fl.lb[1]) + .9).toFixed(2)}" text-anchor="middle">${no}</text></g>`;
+      const pt = paint && paint(no);
+      s += `<g class="kp-flat${me ? ' me' : ''}" data-f="${K.block}${no}"><title>${pt && pt.title ? pt.title : t('Flat ' + no, no + '室')}</title>`;
+      const pieces = fl.f.map(([, X0, X1, Y0, Y1]) => pts([[X0, Y0], [X1, Y0], [X1, Y1], [X0, Y1]].map(([a, b]) => toWorld(fr, a, b))));
+      // painted, each flat's pieces are drawn with an outline in their own colour so the gaps between them close up;
+      // the flat on show gets a dark outline drawn under them, so only its outer edge shows
+      if (paint && me) for (const pp of pieces) s += `<polygon class="kp-me" points="${pp}"/>`;
+      for (const pp of pieces) s += paint ? `<polygon class="kp-cell${pt ? '' : ' none'}" style="fill:${pt ? pt.fill : 'var(--chip)'};stroke:${pt ? pt.fill : 'var(--chip)'}" points="${pp}"/>` : `<polygon class="${me ? 'kp-mine' : 'kp-sib'}" points="${pp}"/>`;
+      const ty = +Y(fl.lb[1]) + (pt ? -.2 : .9);
+      s += `<text class="kp-t kp-no${me ? ' kp-tm' : ''}" x="${X(fl.lb[0])}" y="${ty.toFixed(2)}" text-anchor="middle">${no}</text>`;
+      if (pt) s += `<text class="kp-t kp-v" x="${X(fl.lb[0])}" y="${(ty + 2.5).toFixed(2)}" text-anchor="middle">${pt.txt}</text>`;
+      s += '</g>';
+    }
+    if (paint) {
+      const nx = W - 3, ny = 3;
+      s += `<path class="kp-n" d="M${nx} ${ny} l-1.4 3.6 l2.8 0 z"/><text class="kp-t" x="${nx}" y="${ny + 6.4}" text-anchor="middle">${t('N', '北')}</text>`;
+      s += `<line class="kp-bar" x1="${pad}" y1="${H - 2.5}" x2="${pad + 10}" y2="${H - 2.5}"/><text class="kp-t" x="${pad + 11}" y="${H - 1.8}">${t('10 m', '10米')}</text></svg>`;
+      return { svg: s };
     }
     s += `<rect class="kp-lobby" x="${(+X(lx) - 5).toFixed(2)}" y="${(+Y(ly) - 1.7).toFixed(2)}" width="10" height="3.4" transform="rotate(${rot} ${X(lx)} ${Y(ly)})"/>`;
     for (const [x, y] of B.lift) s += `<rect class="kp-lift" x="${(+X(x) - 1.1).toFixed(2)}" y="${(+Y(y) - 1.1).toFixed(2)}" width="2.2" height="2.2" transform="rotate(45 ${X(x)} ${Y(y)})"/>`;

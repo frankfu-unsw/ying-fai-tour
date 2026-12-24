@@ -1,7 +1,7 @@
 """Build the Ying Fai page from its source and the shared runtime.
 
   common.js.html   the shared <script> block (window.YF: language, places, roads, buildings)
-  *.src.html       each page with %%COMMON%% where the shared block goes
+  *.src.html       each page with %%COMMON%% where the shared block goes (and %%METRICS%% for metrics.json)
 Writes full documents to ../ying-fai-tour/ and the artifact copies to site/artifact/
 (the artifact's main page is a fragment: the host adds <html>, <head> and <body>).
 The public pages also get the Google Analytics tag, which loads only on yingfai.percy.hk (not in local copies or tests);
@@ -14,6 +14,8 @@ REPO = os.path.join(HERE, '..') if os.path.exists(os.path.join(HERE, '..', 'CNAM
 ART = os.path.join(HERE, 'site', 'artifact')
 os.makedirs(ART, exist_ok=True)
 common = open(os.path.join(HERE, 'common.js.html')).read()
+# the floor-comparison figures for every flat on every floor (tools/metrics.py works them out)
+METRICS = open(os.path.join(HERE, 'metrics.json')).read().strip() if os.path.exists(os.path.join(HERE, 'metrics.json')) else 'null'
 GA_ID = 'G-Z7S3SG54HH'
 GA = f"""<script>
 // Google Analytics, on the public site only
@@ -27,7 +29,7 @@ if (location.hostname === 'yingfai.percy.hk') {{
 for f in ['index.html']:
     s = open(os.path.join(HERE, f.replace('.html', '.src.html'))).read()
     assert s.count('%%COMMON%%') == 1
-    doc = s.replace('%%COMMON%%', common)
+    doc = s.replace('%%COMMON%%', common).replace('%%METRICS%%', METRICS)
     charset = '<meta charset="utf-8">\n'; assert doc.count(charset) >= 1
     open(os.path.join(REPO, f), 'w').write(doc.replace(charset, charset + GA, 1))
     if f == 'index.html':
