@@ -5107,7 +5107,7 @@ function updateSight() {
     $('compass').innerHTML = compassSVG(null);
     return;
   }
-  const key = FLAT.id + FLOOR + ',' + cs.x.toFixed(2) + ',' + cs.y.toFixed(2) + st.layout + st.trees;
+  const key = FLAT.id + '/' + FLOOR + ',' + cs.x.toFixed(2) + ',' + cs.y.toFixed(2) + st.layout + st.trees;
   if (key !== lastSightKey) {
     lastSightKey = key;
     const raw = sightFrom(cs.x, cs.y), room = roomAt(cs.x, cs.y);
@@ -5206,7 +5206,7 @@ $('plan').addEventListener('click', e => {
 // sea through each window, per plan (cached; trees change it)
 const winCache = {};
 function winRows(layout) {
-  const key = FLAT.id + FLOOR + layout + st.trees;
+  const key = FLAT.id + '/' + FLOOR + '/' + layout + st.trees;
   if (winCache[key]) return winCache[key];
   buildBlockers(layout);
   const rows = LAYOUTS[layout].wins.map(([n, w, X, Y, only, role]) => ({ n, w, role, north: (only || []).includes('north'), deg: X == null ? null : summarise(sightFrom(...W2(X, Y)), only).deg }));
@@ -5502,7 +5502,7 @@ YF.onBldg(() => { blds.group.visible = YF.bldgOn; btLast = 0; dirty = true; });
 // ---------------- Inside / Dollhouse / Area switch over the 3D view ----------------
 let lastArea = '', dockKey = '';
 function syncDock() {
-  const on = st.mode === 'walk' ? 'dWalk' : inArea() ? 'dArea' : 'dDoll', key = on + YF.lang + FLAT.id + FLOOR + st.layout + st.trees + st.doors + TOUCH;
+  const on = st.mode === 'walk' ? 'dWalk' : inArea() ? 'dArea' : 'dDoll', key = on + YF.lang + FLAT.id + '/' + FLOOR + st.layout + st.trees + st.doors + TOUCH;
   if (key === dockKey) return; dockKey = key;
   syncTouchKeys(on);
   const best = Math.max(0, ...winRows(st.layout).map(r => r.deg || 0));
@@ -5615,7 +5615,7 @@ const hourName = h => (h === 12 ? T('noon', '正午') : T(`${(h + 11) % 12 + 1} 
 // the skyline of the hills from the flat: for each degree of azimuth, how high (degrees) the ground stands
 let HOR = null, horKey = '';
 function horizon() {
-  const key = FLAT.id + FLOOR + st.trees + WIDE.ver; if (key === horKey) return HOR; horKey = key;
+  const key = FLAT.id + '/' + FLOOR + st.trees + WIDE.ver; if (key === horKey) return HOR; horKey = key;
   const [cx, cy] = W2(TY.ctr[0], TY.ctr[1]), h0 = FL + 1.5, can = st.trees ? 10 : 0;
   HOR = new Float32Array(360);
   for (let a = 0; a < 360; a++) {
@@ -5633,7 +5633,7 @@ const horAt = (hor, az) => { const a = Math.floor(az) % 360; return Math.max(hor
 // and the acoustic fin (repeated on every floor up to the roof, or to the fin's top), and both towers up to their roofs
 let sunGeoKey = '', SUNWIN = {}, SUNBLK = [];
 function sunGeometry() {
-  const key = FLAT.id + FLOOR; if (key === sunGeoKey) return; sunGeoKey = key;
+  const key = FLAT.id + '/' + FLOOR; if (key === sunGeoKey) return; sunGeoKey = key;
   const inside = (X, Y) => FLOORS.some(([, a, b, c, d]) => X > a && X < b && Y > c && Y < d);
   SUNWIN = {};
   for (const [k, X0, X1, Y0, Y1, o] of PIECES) {
