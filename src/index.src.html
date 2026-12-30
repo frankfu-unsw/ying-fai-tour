@@ -572,7 +572,7 @@ dialog.about::backdrop { background: rgba(10,20,26,.55); }
         <summary data-zh="立體模型的製作方法">How the 3D model was built</summary>
         <ul>
           <li data-zh="牆、房間和窗按房委會標準樓層平面圖繪畫：2室和3室用A座3樓至39樓的平面圖，9室和10室用B座4樓至38樓的平面圖。按圖則所示，3室畫成2室的鏡像，10室畫成9室的鏡像。尺寸取自圖上的標示，窗台和窗頂高度是估算。">Walls, rooms and windows follow the HA typical floor plans: Block A 3/F to 39/F for flats 2 and 3, Block B 4/F to 38/F for flats 9 and 10. Flat 3 is drawn as a mirror image of flat 2, and flat 10 of flat 9, as the plans show. Sizes come from the dimension strings; window sill and head heights are estimates.</li>
-          <li data-zh="樓層高度：2樓在主水平基準上57.55米，每層加2.75米；假設B座與A座逐層相同。視線高度設在地台以上1.55米。A座2樓和B座3樓按標準樓層的間隔繪畫。">Floor levels: 2/F is at +57.55 mPD and each floor adds 2.75 m; Block B is assumed to match Block A floor for floor. Eye level is 1.55 m above the floor. 2/F in Block A and 3/F in Block B are drawn with the typical layout.</li>
+          <li data-zh="樓層高度按售樓說明書的橫截面圖：A座2樓在主水平基準上57.55米，B座3樓在63.05米（比A座3樓高一層），每層加2.75米，兩座頂層（A座39樓、B座38樓）同在159.30米；1樓平台約48.5米，影業路在B座旁為38.92米、在A座旁為43.00米。視線高度設在地台以上1.55米。A座2樓和B座3樓按標準樓層的間隔繪畫。">Floor levels, from the cross-sections in the sales brochure: Block A's 2/F is at +57.55 mPD and Block B's 3/F at +63.05 (a storey above Block A's 3/F), each floor adding 2.75 m, so both top floors (A 39/F, B 38/F) are at +159.30; the 1/F podium is at about +48.5, and Ying Yip Road is +38.92 beside Block B and +43.00 beside Block A. Eye level is 1.55 m above the floor. 2/F in Block A and 3/F in Block B are drawn with the typical layout.</li>
           <li data-zh="方案A、B、C都加建75毫米的輕質間牆。9室和10室的新間牆在東窗中間的牆柱處與窗相接；2室和3室的在中間直料處相接，而方案A兩間細睡房之間的間牆碰到北窗（3室為南窗）的位置，要加一條新窗框直料。實際直料的位置可能令間牆移動幾百毫米。任何間隔工程都要先按單位的裝修指引取得房委會批准。">Plans A, B and C add light 75 mm partitions. In flats 9 and 10 the new walls meet the east window at its middle pier; in flats 2 and 3 they meet it at the middle post, and in plan A the wall between the two small bedrooms needs a new frame post where it meets the north window (south in flat 3). Where the real posts are may move a wall by a few hundred millimetres. Any partition needs HA approval under the flat's decoration guidelines before you build it.</li>
           <li data-zh="2室的隔音鰭與北牆對齊，每層都伸出東面外牆1.5米；3室的在南面，只到25樓。9室和10室沒有隔音鰭。">The acoustic fin beside flat 2 sits in line with its north wall and sticks out 1.5 m past the east facade on every floor; flat 3's is on its south side and stops at 25/F. Flats 9 and 10 have none.</li>
           <li data-zh="室外地形採用以 SRTM 為基礎的高程數據，屋苑附近解像度約 30 米，較遠處約 100 米。附近建築按 OpenStreetMap 的平面輪廓和樓層數畫成簡單方塊，只作參考；它們、樹木（除非剔選）和 7 公里以外的島嶼都不計入海景數字。">Outside, the terrain is SRTM-based elevation data at about 30 m resolution near the site and 100 m further out. Nearby buildings are simple blocks from OpenStreetMap footprints and floor counts, for context only; they, trees (unless ticked) and islands more than 7 km away do not count in the sea figures.</li>
@@ -856,7 +856,8 @@ for (const blk of ['A', 'B']) for (const no of YF.FLAT_NOS) {
 }
 for (const f of Object.values(FLATS)) if (!f.frame) f.frame = { O: [f.ox - 8.115, f.oy], ex: [1, 0], ey: [0, f.sy], rot: 0 };
 let FLAT = FLATS.A2, FLOOR = 39, FL = 0, EYE_H = 0, FR = FLAT.frame;
-const floorLevel = F => 57.55 + (F - 2) * 2.75;
+// Block A's 2/F at +57.55 mPD; Block B's floors a storey higher (its 3/F is at +63.05), from the brochure's sections
+const floorLevel = (F, blk) => 57.55 + (F - 2 + (blk === 'B' ? 1 : 0)) * 2.75;
 // plan mm -> world metres (x east, y north) for the flat on show, and back. Each flat has its own frame: flats 2 and 9 are
 // X east and Y south, flats 3 and 10 X east and Y north, and the flats in the diagonal wings are turned through 45°
 const W2 = (X, Y) => [FR.O[0] + (X * FR.ex[0] + Y * FR.ey[0]) / 1000, FR.O[1] + (X * FR.ex[1] + Y * FR.ey[1]) / 1000];
@@ -1799,7 +1800,7 @@ function setFlatData(id, F) {
   FLAT = FLATS[id]; TY = FLAT.generic ? genericType(id) : TYPES[FLAT.type]; FR = FLAT.frame;
   if (FLAT.generic) FLAT.sea = TY.sea || W2(TY.ctr[0], TY.ctr[1]);
   FLOOR = Math.max(FLAT.F0, Math.min(FLAT.F1, F));
-  FL = floorLevel(FLOOR); EYE_H = FL + EYE;
+  FL = floorLevel(FLOOR, FLAT.block); EYE_H = FL + EYE;
   ({ pieces: PIECES, floors: FLOORS, layouts: LAYOUTS, keys: LAYOUT_KEYS, stops: STOPDEF, winNames: WIN_NAMES, furnAll: FURN_ALL, furnCommon: FURN_COMMON } = TY);
   FIN = TY.fin && finHere() ? TY.fin : null;
 }
@@ -1998,18 +1999,40 @@ function buildMesh(g, isFar, canopy) {
   geo.setIndex(idx); geo.computeVertexNormals();
   return geo;
 }
-const terrMat = siteCut(new THREE.MeshLambertMaterial({ vertexColors: true }), 'low');
+const terrMat = siteCut(new THREE.MeshLambertMaterial({ vertexColors: true }), 'lowbox');
 // terrain shadows: the same cut, so the hidden ground over the deck casts no shadow on it
-const terrDepth = siteCut(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), 'low');
+const terrDepth = siteCut(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), 'lowbox');
+// The ground along Ying Yip Road on a 2.5 m grid, shaped to the road as built (YF.shapeGround through surfH): the
+// survey grid, 30 m apart, can't show the cutting the road runs in, so over this box the coarse terrain gives way to it
+const patchMat = siteCut(new THREE.MeshLambertMaterial({ vertexColors: true }), 'low');
+const patchDepth = siteCut(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), 'low');
+const patchMesh = new THREE.Mesh(new THREE.BufferGeometry(), patchMat); patchMesh.customDepthMaterial = patchDepth;
+function buildPatch(canopy) {
+  const [x0, y0, x1, y1] = YF.FRONT.box, S = 2.5, nx = Math.ceil((x1 - x0) / S) + 1, ny = Math.ceil((y1 - y0) / S) + 1;
+  const pos = new Float32Array(nx * ny * 3), col = new Float32Array(nx * ny * 3), c = [0, 0, 0], idx = [];
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const k = j * nx + i, x = Math.min(x1, x0 + i * S), y = Math.max(y0, y1 - j * S), h = surfH(x, y, canopy);
+    pos[k * 3] = x; pos[k * 3 + 1] = h; pos[k * 3 + 2] = -y;
+    // the cut and fill slopes grassed, a little darker than the hillside
+    const f = YF.frontAt(x, y), cut = f && Math.abs(h - f.z) > .3 && Math.abs(f.d) < 60;
+    colorFor(h, c); if (cut) { c[0] *= .88; c[1] *= .95; c[2] *= .86; }
+    col[k * 3] = c[0]; col[k * 3 + 1] = c[1]; col[k * 3 + 2] = c[2];
+  }
+  for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i, b = a + 1, d = a + nx, e = d + 1; idx.push(a, d, b, b, d, e); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
+  patchMesh.geometry.dispose(); patchMesh.geometry = g;
+}
 const farMesh = new THREE.Mesh(new THREE.BufferGeometry(), terrMat), nearMesh = new THREE.Mesh(new THREE.BufferGeometry(), terrMat);
 farMesh.customDepthMaterial = nearMesh.customDepthMaterial = terrDepth;
-scene.add(farMesh, nearMesh);
+scene.add(farMesh, nearMesh, patchMesh);
 let builtCanopy = -1;
 function rebuildTerrain() {
   const c = st.trees ? 10 : 0; if (c === builtCanopy) return; builtCanopy = c;
   farMesh.geometry.dispose(); nearMesh.geometry.dispose();
-  farMesh.geometry = buildMesh(FAR, true, c); nearMesh.geometry = buildMesh(NEAR, false, c);
-  buildWideMesh(c); buildRetain(c);
+  farMesh.geometry = buildMesh(FAR, true, c); nearMesh.geometry = buildMesh(NEAR, false, c); buildPatch(c);
+  buildWideMesh(c); buildRetain(c); buildChannel(c);
 }
 // main roads (shared with the other pages): true width and asphalt grey when you look out, map style from the dollhouse
 const surfH = YF.surfaceH(NEAR, FAR, samp, inNearInterior);
@@ -2468,16 +2491,20 @@ const SITE_N = YF.SITE.pts.length, SITE_U = { value: YF.SITE.pts.map(([x, y]) =>
 // the run-in from Ying Yip Road to the driveway, just outside the lot: the ground is cut away under it too (set in
 // buildRetain)
 const RUN_U = { value: [0, 0, 0, 0].map(() => new THREE.Vector2(1e5, 1e5)) };
+// the box of finer ground along Ying Yip Road (x0, y0, x1, y1)
+const PATCH_U = { value: new THREE.Vector4(...YF.FRONT.box) };
 // keep: true draws only inside the lot, false only outside it, 'low' everything except what stands inside it higher
 // than 6.5 m below the podium deck (the driveway runs 4 m below the deck), and 'inlow' only what lies inside the lot and below the deck (the drawn terrain and the photos on it are interpolated over 30 m and more, and would
 // otherwise bury the narrow east wing of the deck)
 function siteCut(m, keep) {
   m.onBeforeCompile = sh => {
-    sh.uniforms.uSite = SITE_U; sh.uniforms.uRun = RUN_U;
+    sh.uniforms.uSite = SITE_U; sh.uniforms.uRun = RUN_U; sh.uniforms.uBox = PATCH_U;
     sh.vertexShader = 'varying vec3 vSiteP;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvSiteP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     const IN = 'inSite(vec2(vSiteP.x, -vSiteP.z))', UP = `vSiteP.y > ${(YF.DECK - 6.5).toFixed(2)}`;
-    const test = keep === 'low' ? `(${IN} && ${UP}) || (inRun(vec2(vSiteP.x, -vSiteP.z)) && vSiteP.y > 40.0)` : keep === 'inlow' ? `!${IN} || ${UP}` : `${IN} != ${keep ? 'true' : 'false'}`;
-    sh.fragmentShader = `varying vec3 vSiteP;\nuniform vec2 uSite[${SITE_N}];\nbool inSite(vec2 p) { bool c = false; vec2 b = uSite[${SITE_N - 1}]; for (int i = 0; i < ${SITE_N}; i++) { vec2 a = uSite[i]; if ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) c = !c; b = a; } return c; }\nuniform vec2 uRun[4];\nbool inRun(vec2 p) { bool c = false; vec2 b = uRun[3]; for (int i = 0; i < 4; i++) { vec2 a = uRun[i]; if ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) c = !c; b = a; } return c; }\n`
+    const LOW = `(${IN} && ${UP}) || (inRun(vec2(vSiteP.x, -vSiteP.z)) && vSiteP.y > 40.0)`;
+    // 'lowbox': the coarse terrain, also cut away over the finer ground along Ying Yip Road
+    const test = keep === 'low' ? LOW : keep === 'lowbox' ? `${LOW} || (vSiteP.x > uBox.x && vSiteP.x < uBox.z && -vSiteP.z > uBox.y && -vSiteP.z < uBox.w)` : keep === 'inlow' ? `!${IN} || ${UP}` : `${IN} != ${keep ? 'true' : 'false'}`;
+    sh.fragmentShader = `varying vec3 vSiteP;\nuniform vec4 uBox;\nuniform vec2 uSite[${SITE_N}];\nbool inSite(vec2 p) { bool c = false; vec2 b = uSite[${SITE_N - 1}]; for (int i = 0; i < ${SITE_N}; i++) { vec2 a = uSite[i]; if ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) c = !c; b = a; } return c; }\nuniform vec2 uRun[4];\nbool inRun(vec2 p) { bool c = false; vec2 b = uRun[3]; for (int i = 0; i < 4; i++) { vec2 a = uRun[i]; if ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) c = !c; b = a; } return c; }\n`
       + sh.fragmentShader.replace('void main() {', `void main() {\n if (${test}) discard;`);
   };
   m.customProgramCacheKey = () => 'site' + keep;
@@ -2494,7 +2521,7 @@ const AQ_MIN = 10, AQ_MAX = 18, AQ_SEG = 16, AQ_KEEP = 360, AQ_PAR = 6, AQ_PX = 
 const aqGrp = new THREE.Group(); aqGrp.visible = false; scene.add(aqGrp);
 const AQ = new Map(), AQ_ROOTS = [];
 const aqMat = new THREE.MeshLambertMaterial({ color: 0xbdbdbd });   // shared look; each tile gets its own copy with its map
-let aqBusy = 0, aqTick = 0, aqFails = 0, aqOk = 0, aqVer = '', aqNeed = true, aqLast = 0, aqView = '', aqDrawn = '';
+let aqPause = 0, aqBusy = 0, aqTick = 0, aqFails = 0, aqOk = 0, aqVer = '', aqNeed = true, aqLast = 0, aqView = '', aqDrawn = '';
 function aqTile(z, x, y) {
   const k = z + '/' + x + '/' + y; let t = AQ.get(k); if (t) return t;
   const n = 2 ** z, [x0, y1] = toLocal(mercLon(x / n), mercLat(y / n)), [x1, y0] = toLocal(mercLon((x + 1) / n), mercLat((y + 1) / n));
@@ -2514,7 +2541,9 @@ function aqAllSea(t) {
   return (t.sea = true);
 }
 function aqBuild(t) {
-  const N = AQ_SEG, canopy = st.trees ? 10 : 0, n = 2 ** t.z, pos = [], uv = [], idx = [];
+  // finer over the ground shaped along Ying Yip Road, so the photo follows the cutting
+  const fb = YF.FRONT.box, overRoad = t.z >= 16 && t.x1 > fb[0] && t.x0 < fb[2] && t.y1 > fb[1] && t.y0 < fb[3];
+  const N = overRoad ? Math.min(96, Math.max(AQ_SEG, Math.ceil(t.w / 2.2))) : AQ_SEG, canopy = st.trees ? 10 : 0, n = 2 ** t.z, pos = [], uv = [], idx = [];
   let lo = Infinity, hi = -Infinity;
   for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
     const x = t.x0 + t.w * i / N, my = (t.y + j / N) / n, y = (mercLat(my) - GEO.lat0) * GEO.ky;
@@ -2544,7 +2573,9 @@ function aqLoad(t) {
   if (t.state !== 'idle' || aqBusy >= AQ_PAR) return; t.state = 'loading'; aqBusy++;
   const im = new Image(); im.crossOrigin = 'anonymous';
   im.onload = () => { aqBusy--; t.img = im; t.state = 'ready'; aqOk++; aqBuild(t); aqNeed = true; dirty = true; };
-  im.onerror = () => { aqBusy--; t.state = 'failed'; aqFails++; aqNeed = true; };
+  // the map API turns requests away (429) when too many come at once: back off for a moment, and try the tile again
+  // later, waiting longer each time; meanwhile its parent stays in its place
+  im.onerror = () => { aqBusy--; t.state = 'failed'; t.tries = (t.tries || 0) + 1; t.retry = performance.now() + Math.min(30000, 1500 * 2 ** (t.tries - 1)); aqPause = performance.now() + 1200; aqFails++; aqNeed = true; };
   im.src = AQ_URL(t.z, t.x, t.y);
 }
 function aqDrop(t) { if (t.mesh) { aqGrp.remove(t.mesh); t.mesh.geometry.dispose(); t.mesh.material.map.dispose(); t.mesh.material.dispose(); t.mesh = null; } t.img = null; t.state = 'idle'; }
@@ -2556,8 +2587,11 @@ function aqNeedsSplit(t) {
   const d = Math.max(1, _aqBox.distanceToPoint(VIEW.pos));
   return t.w / 256 / d * VIEW.k > AQ_PX;
 }
-// ready to draw in place of its parent: in, or nothing to draw (out of view or at sea)
-const aqKidReady = c => c.state === 'ready' || c.state === 'failed' || aqAllSea(c) || !aqVisible(c);
+// ready to draw in place of its parent: in, or nothing to draw (out of view or at sea). A tile that failed is not: its
+// parent is drawn instead, so a refused request never leaves a hole
+const aqKidReady = c => c.state === 'ready' || aqAllSea(c) || !aqVisible(c);
+// a failed tile is asked for again once its wait is over, up to six times
+const aqRetry = (t, now) => { if (t.state === 'failed' && t.tries < 6 && now >= t.retry) t.state = 'idle'; };
 function aqUpdate(now) {
   const on = MAP.style === 'aerial'; aqGrp.visible = on;
   if (!on) return;
@@ -2568,13 +2602,14 @@ function aqUpdate(now) {
   const ver = (st.trees ? 10 : 0) + '/' + WIDE.ver;
   if (ver !== aqVer) { aqVer = ver; for (const t of AQ.values()) { t.sea = null; if (t.state === 'ready') aqBuild(t); } }
   const draw = [], want = [];
+  let later = false;
   const visit = t => {
     if (aqAllSea(t) || !aqVisible(t)) return;
-    t.seen = aqTick;
+    t.seen = aqTick; aqRetry(t, now); if (t.state === 'failed' && t.tries < 6) later = true;
     if (t.state === 'idle') want.push([t, 0]);
     if (aqNeedsSplit(t)) {
       if (!t.kids) t.kids = [0, 1, 2, 3].map(q => aqTile(t.z + 1, t.x * 2 + (q & 1), t.y * 2 + (q >> 1)));
-      for (const c of t.kids) { if (c.state === 'idle' && !aqAllSea(c) && aqVisible(c)) want.push([c, t.w]); c.seen = aqTick; }
+      for (const c of t.kids) { aqRetry(c, now); if (c.state === 'failed' && c.tries < 6) later = true; if (c.state === 'idle' && !aqAllSea(c) && aqVisible(c)) want.push([c, t.w]); c.seen = aqTick; }
       if (t.kids.every(aqKidReady)) { t.kids.forEach(visit); return; }
     }
     if (t.state === 'ready') draw.push(t);
@@ -2586,8 +2621,8 @@ function aqUpdate(now) {
   const sig = draw.map(t => t.k).join(); if (sig !== aqDrawn) { aqDrawn = sig; dirty = true; }
   // the closest and coarsest first
   want.sort((a, b) => a[0].z - b[0].z || Math.hypot((a[0].x0 + a[0].x1) / 2 - VIEW.pos.x, (a[0].y0 + a[0].y1) / 2 + VIEW.pos.z) - Math.hypot((b[0].x0 + b[0].x1) / 2 - VIEW.pos.x, (b[0].y0 + b[0].y1) / 2 + VIEW.pos.z));
-  for (const [t] of want) { if (aqBusy >= AQ_PAR) break; aqLoad(t); }
-  if (want.length || aqBusy) aqNeed = true;
+  for (const [t] of want) { if (aqBusy >= AQ_PAR || now < aqPause) break; aqLoad(t); }
+  if (want.length || aqBusy || later) aqNeed = true;
   // keep the newest few hundred photos
   const loaded = [...AQ.values()].filter(t => t.state === 'ready');
   if (loaded.length > AQ_KEEP) loaded.sort((a, b) => a.seen - b.seen).slice(0, loaded.length - AQ_KEEP).forEach(t => { if (t.seen < aqTick) aqDrop(t); });
@@ -2894,6 +2929,8 @@ function mapLayers() {
     HORIZON.set(real ? '#c4d6e2' : '#dbe6ea'); paintSky(HORIZON, real ? '#4f88c4' : '#8fb3cf', real ? .45 : .6); skyLight(skyDay);
   }
   nearMesh.visible = !aerial; nearMesh.material = real ? siteMat : terrMat;
+  // the road as built and its ground: not under the photos' or the 3D model's own road
+  patchMesh.visible = !aerial && !real; est.front.visible = !real;
   if (aerial || real) roadGroup.visible = false;
   if (real) { wideRoadGrp.visible = false; blds.group.visible = false; btGrp.visible = false; }
   if (key !== mapLayersKey) { mapLayersKey = key; castDirty = shadowDirty = true; if (!aerial && !real) buildRoads(); credits(); }
@@ -3188,11 +3225,11 @@ function buildRetain(c) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
   retainMesh = new THREE.Mesh(g, retainMat); est.base.add(retainMesh);
-  // the run-in: asphalt from the driveway's mouth out to Ying Yip Road, flaring at the kerb (the drawn roads stand 1.9 m
-  // over the ground grid, so its far edge does too); the ground under it is cut away (RUN_U)
-  // (u points from the mouth to the road's centreline, r along the road; the mouth is at 48.7 mPD, see zLow in common)
-  const [A, B] = YF.GARDEN.drive.low, z0 = 48.7, ux = .4, uy = -.916, L = 12.2, rx = .916, ry = .4, NS = 8, apos = [], aidx = [];
-  const far = [[A[0] + ux * L - rx * 3, A[1] + uy * L - ry * 3], [B[0] + ux * L + rx * 3, B[1] + uy * L + ry * 3]], zf = far.map(q => surfH(...q, c) + 1.88);
+  // the run-in: asphalt from the driveway's mouth across the footpath to Ying Yip Road's carriageway, flaring at the
+  // kerb; the ground under it is cut away (RUN_U)
+  // (u points from the mouth towards the road's centreline, r along the road; the mouth is at +43.25, see zLow in common)
+  const [A, B] = YF.GARDEN.drive.low, z0 = 43.25, ux = .4, uy = -.916, L = 9.7, rx = .916, ry = .4, NS = 8, apos = [], aidx = [];
+  const far = [[A[0] + ux * L - rx * 3, A[1] + uy * L - ry * 3], [B[0] + ux * L + rx * 3, B[1] + uy * L + ry * 3]], zf = far.map(q => { const f = YF.frontAt(...q); return f ? f.z + .06 : surfH(...q, c) + .06; });
   for (let i = 0; i <= NS; i++) for (const [k, E] of [[0, A], [1, B]]) {
     const t = i / NS, x = E[0] + (far[k][0] - E[0]) * t, y = E[1] + (far[k][1] - E[1]) * t, z = z0 + (zf[k] - z0) * t, p = P(x, y, z);
     apos.push(p.x, p.y, p.z); if (i) aidx.push(2 * i - 2, 2 * i, 2 * i + 1, 2 * i - 2, 2 * i + 1, 2 * i - 1);
@@ -3202,6 +3239,36 @@ function buildRetain(c) {
   if (apronMesh) { est.base.remove(apronMesh); apronMesh.geometry.dispose(); }
   apronMesh = new THREE.Mesh(ag, apronMat); est.base.add(apronMesh);
   castDirty = shadowDirty = true;
+}
+// The stepped drainage channel down the hillside north-east of the estate, as on the HA's model: from beside Block A down
+// along the lot boundary, 10-15 m out, past the east wing to Ying Yip Road east of it, a concrete bed about 3.5 m wide between low walls, laid on the ground
+const CHANNEL = [[12, 36], [26, 20], [44, 9], [62, 0], [80, -9], [95, -16], [106, -25], [112, -35], [117, -46.5]];
+const chanMat = new THREE.MeshLambertMaterial({ map: (() => {
+  const c = document.createElement('canvas'); c.width = 32; c.height = 64; const g = c.getContext('2d');
+  g.fillStyle = '#a7a8a3'; g.fillRect(0, 0, 32, 64); g.fillStyle = '#92938e'; g.fillRect(0, 0, 32, 6); g.fillStyle = '#b8b9b4'; g.fillRect(0, 6, 32, 3);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+})(), clippingPlanes: [CLIP] }), chanWall = new THREE.MeshLambertMaterial({ color: 0xb9bab5, clippingPlanes: [CLIP] });
+let chanMesh = null, chanWallMesh = null;
+function buildChannel(c) {
+  const pts = []; for (let i = 0; i < CHANNEL.length - 1; i++) { const [ax, ay] = CHANNEL[i], [bx, by] = CHANNEL[i + 1], n = Math.ceil(Math.hypot(bx - ax, by - ay) / 1.5); for (let k = 0; k < n; k++) pts.push([ax + (bx - ax) * k / n, ay + (by - ay) * k / n]); }
+  pts.push(CHANNEL[CHANNEL.length - 1]);
+  const W = 1.75, bed = { pos: [], uv: [], idx: [] }, wl = { pos: [], idx: [] }; let s = 0;
+  pts.forEach(([x, y], k) => {
+    const a = pts[Math.max(0, k - 2)], b = pts[Math.min(pts.length - 1, k + 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l;
+    if (k) s += Math.hypot(x - pts[k - 1][0], y - pts[k - 1][1]);
+    const ring = [[-W - .35, .55], [-W - .35, .2], [-W, .55], [-W, .12], [W, .12], [W, .55], [W + .35, .2], [W + .35, .55]];
+    const z0 = surfH(x, y, c);
+    for (const [d, lift] of [[-W, .12], [W, .12]]) { const p = P(x + nx * d, y + ny * d, Math.max(z0, surfH(x + nx * d, y + ny * d, c)) + lift); bed.pos.push(p.x, p.y, p.z); bed.uv.push(d > 0 ? 1 : 0, s / 2); }
+    for (const [d, lift] of [[-W - .35, .2], [-W - .35, .6], [-W, .6], [-W, .12], [W, .12], [W, .6], [W + .35, .6], [W + .35, .2]]) { const p = P(x + nx * d, y + ny * d, Math.max(z0, surfH(x + nx * d, y + ny * d, c)) + lift); wl.pos.push(p.x, p.y, p.z); }
+    if (k) {
+      const a2 = 2 * (k - 1); bed.idx.push(a2, a2 + 1, a2 + 2, a2 + 1, a2 + 3, a2 + 2);
+      const r0 = 8 * (k - 1), r1 = 8 * k; for (let q = 0; q < 7; q++) if (q !== 3) wl.idx.push(r0 + q, r0 + q + 1, r1 + q, r0 + q + 1, r1 + q + 1, r1 + q);
+    }
+  });
+  const mk = (G, m, uv) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(G.pos, 3)); if (uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(G.uv, 2)); g.setIndex(G.idx); g.computeVertexNormals(); return new THREE.Mesh(g, m); };
+  for (const o of [chanMesh, chanWallMesh]) if (o) { est.front.remove(o); o.geometry.dispose(); }
+  chanMesh = mk(bed, chanMat, true); chanWallMesh = mk(wl, chanWall); chanMesh.material.side = chanWall.side = THREE.DoubleSide;
+  est.front.add(chanMesh, chanWallMesh);
 }
 function box(g, X0, X1, Y0, Y1, z0, z1, m, abs) {
   const sx = (X1 - X0) / 1000, sy = (Y1 - Y0) / 1000, sz = z1 - z0;
@@ -5735,7 +5802,7 @@ function sunGeometry() {
   }
   const roof = k => YF.BLOCKS[k].roof + 1.3, box = YF.FLATKEY[FLAT.id].box;
   SUNBLK = PIECES.filter(p => p[0] === 'wall' || p[0] === 'mull').map(([, X0, X1, Y0, Y1]) => ({ b: obbFromPlan(X0, X1, Y0, Y1), top: roof(FLAT.block) }));
-  if (FIN) SUNBLK.push({ b: obbFromPlan(FIN[0], FIN[1], FIN[2], FIN[3]), top: floorLevel(FLAT.finTop + 1) });
+  if (FIN) SUNBLK.push({ b: obbFromPlan(FIN[0], FIN[1], FIN[2], FIN[3]), top: floorLevel(FLAT.finTop + 1, FLAT.block) });
   for (const k of ['A', 'B']) {
     const f = YF.BLOCKS[k].foot;
     for (let i = 0; i < f.length; i++) {
@@ -6389,7 +6456,7 @@ ${li([
   T('The ground is smoothed over about 30 m, so ridges and the edges of the hills are softer than they are; the buildings round about are simple blocks from OpenStreetMap, and buildings planned but not yet built are not shown.', '地形約每30米平滑一次，山脊和山邊比實際圓滑；附近建築按 OpenStreetMap 畫成簡單方塊，已規劃但未建成的建築不包括在內。'),
   T('Trees are left out unless you turn on “10 m of trees on the hills”; the comparison figures always leave them out.', '除非開啟「山上加10米高樹木」，否則不計樹木；比較單位的數字一律不計樹木。'),
   T('Sun hours are for a clear day. Window frames, glass and balustrades are not modelled; the windows’ sizes and sills follow the floor plans.', '日照時數按天晴計算；窗框、玻璃和欄杆沒有建模，窗的大小和窗台按平面圖。'),
-  T('Floor levels: 2/F is +57.55 mPD and each floor 2.75 m more; Block B is taken to match Block A floor for floor. The podium and driveway levels are estimates.', '樓層高度：2樓為主水平基準以上57.55米，每層加2.75米；假設B座與A座逐層相同。平台和車路高度為估算。')
+  T('Floor levels, from the brochure’s cross-sections: Block A’s 2/F is +57.55 mPD and Block B’s 3/F +63.05, each floor 2.75 m more, so both top floors are at +159.30. The 1/F podium (about +48.5) and Ying Yip Road (+38.92 by Block B, +43.00 by Block A) are from the same drawings; the driveway’s levels in between are estimates.', '樓層高度按說明書的橫截面圖：A座2樓為主水平基準以上57.55米，B座3樓為63.05米，每層加2.75米，兩座頂層同為159.30米。1樓平台（約48.5米）和影業路（B座旁38.92米、A座旁43.00米）取自同一套圖則；其間車路的高度為估算。')
 ])}
 <div id="aboutBuilt"></div>`;
 }
