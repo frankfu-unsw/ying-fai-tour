@@ -2022,6 +2022,22 @@ function buildPatch(canopy) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
+  // away from the road, take the coarse mesh's own colours and normals (as its triangles interpolate them), so the patch
+  // shades the same as the terrain round it and no seam shows at its edge
+  const NG = nearMesh.geometry, NC = NG.attributes.color.array, NN = NG.attributes.normal.array, nor = g.attributes.normal.array, G = NEAR;
+  const tri = (arr, x, y, o) => {
+    const fx = (x - G.x0) / G.s, fy = (G.y1 - y) / G.s, i = Math.floor(fx), j = Math.floor(fy), tx = fx - i, ty = fy - j;
+    const v = (ii, jj) => arr[(jj * G.nx + ii) * 3 + o], a = v(i, j), b = v(i + 1, j), d = v(i, j + 1), e = v(i + 1, j + 1);
+    return tx + ty <= 1 ? a + (b - a) * tx + (d - a) * ty : e + (d - e) * (1 - tx) + (b - e) * (1 - ty);
+  };
+  for (let k = 0; k < nx * ny; k++) {
+    const x = pos[k * 3], y = -pos[k * 3 + 2], w = YF.frontWeight(YF.frontAt(x, y));
+    if (w >= 1) continue;
+    let n0 = 0; const cn = [0, 1, 2].map(o => tri(NN, x, y, o)), ln = Math.hypot(...cn) || 1;
+    for (let o = 0; o < 3; o++) { col[k * 3 + o] = tri(NC, x, y, o) + (col[k * 3 + o] - tri(NC, x, y, o)) * w; nor[k * 3 + o] = cn[o] / ln + (nor[k * 3 + o] - cn[o] / ln) * w; n0 += nor[k * 3 + o] ** 2; }
+    n0 = Math.sqrt(n0) || 1; for (let o = 0; o < 3; o++) nor[k * 3 + o] /= n0;
+  }
+  g.attributes.color.needsUpdate = g.attributes.normal.needsUpdate = true;
   patchMesh.geometry.dispose(); patchMesh.geometry = g;
 }
 const farMesh = new THREE.Mesh(new THREE.BufferGeometry(), terrMat), nearMesh = new THREE.Mesh(new THREE.BufferGeometry(), terrMat);
